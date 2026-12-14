@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { MOBILE_MEDIA_QUERY } from '@shared/constant/breakpoint'
 
 export const useMediaQuery = (query: string) => {
     const subscribe = (callback: () => void) => {
@@ -13,4 +14,4 @@ export const useMediaQuery = (query: string) => {
     return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
-export const useIsMobile = () => useMediaQuery('(max-width: 768px)')
+export const useIsMobile = () => useMediaQuery(MOBILE_MEDIA_QUERY)
