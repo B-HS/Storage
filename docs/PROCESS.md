@@ -3,6 +3,20 @@
 > 베이스 룰: `~/.claude/convention/*`. 합의: [docs/acknowledge/2026-07-10-hub-sync-decisions.md](./acknowledge/2026-07-10-hub-sync-decisions.md)
 > 런타임 bun. 커밋: 영어 명령형 평문(하이픈 불릿 본문), 브랜치 vercel.
 
+## 작업 5 — Sharpening 재디자인 (2026-12-14, 진행 중)
+
+> 합의: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md). 조사 · 설계: [docs/memory/sharpening-redesign/](./memory/sharpening-redesign/).
+> 진행 방식: 메인 세션은 조율 · 결정 · 검증 · 커밋, 조사와 구현은 Workflow(opus · sonnet). 커밋은 Conventional Commits + 영어 설명, push 는 하지 않는다.
+
+- [x] 0. 기준선: tsc 통과 · test 102 pass · build 성공, tarball 해시가 mail 사본과 같음
+- [ ] 1. 조사 · 설계(Workflow A): 기능 목록 · 컴포넌트 대응 · 설치 계획 · 화면 배치안 · 배치안 검증, 화면 확인 도구와 재디자인 전 화면 캡처
+- [ ] 2. 세부 결정 기록(`docs/memory/sharpening-redesign/decisions.md`)
+- [ ] 3. 기반(Workflow B): tarball 벤더링 · 의존성 → 테마 · 글꼴 · 전역 프로바이더 → 공용 조각 · 문구 키
+- [ ] 4. 화면 재구성(Workflow C): 헤더 · 스토리지 워크벤치 · 랜딩 · 로그인 · 마이페이지 · 오류 화면
+- [ ] 5. 정리(옛 `shared/ui` · 미사용 의존성)와 규칙 · 기능 보존 리뷰, 지적 반영(Workflow D)
+- [ ] 6. 화면 확인(380 ~ 1920px, 다크 · 라이트)과 지적 반영(Workflow E)
+- [ ] 7. 최종 검증(tsc · test · build)과 문서 정리(history · quality-assurance · utils)
+
 ## 작업 1 — 의존성 최신화 · 기준선 green 화 (Phase 1)
 
 - [x] a. 전체 의존성 최신화 (typescript 5.x 유지 · @types/node major 유지 · eslint peer 범위 내)
@@ -39,3 +53,4 @@
 - 2026-07-10: 작업 2(mimeFilter, hub 지원 확인 후 배선) + 작업 4 부분(virtual-scroll useCallback, features 로직 이관, dead constant) 완료. test 102 pass. 커밋 adc76ab.
 - 2026-07-10: zustand 제거는 사용자 판단으로 철회 — 유지 결정. 컨벤션이 전역 상태 라이브러리를 조건부 허용으로 갱신됨. 작업 4a 를 "유지 결정"으로 정정, acknowledge 15번 기록. 코드 무변경.
 - 2026-07-10: docs 검수. PROCESS·security-audit·acknowledge 를 실제 코드(git log·파일)와 대조. 드리프트 정정: (1) zustand 유지로 정정, (2) security-audit STORAGE-002/003 참조 위치가 adc76ab 리팩토링으로 이동한 사실을 각 항목에 명시. 모든 커밋 반영 확인, 작업트리 clean.
+- 2026-12-14: 작업 5(Sharpening 재디자인) 시작. 기준선 tsc 통과 · test 102 pass · build 성공. 합의 문서와 체크리스트 작성.
