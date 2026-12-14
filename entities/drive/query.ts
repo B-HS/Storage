@@ -16,7 +16,7 @@ export { DRIVE_QUERY_KEY, folderListOptions, folderDetailOptions, assetListOptio
 
 type DriveMutationOptions<TVariables, TData = void> = {
     mutationFn: (variables: TVariables) => Promise<TData>
-    onSuccess: (queryClient: QueryClient, t: TranslationKeys) => void
+    onSuccess: (queryClient: QueryClient, t: TranslationKeys, variables: TVariables) => void
 }
 
 const useDriveMutation = <TVariables, TData = void>(options: DriveMutationOptions<TVariables, TData>) => {
@@ -26,7 +26,7 @@ const useDriveMutation = <TVariables, TData = void>(options: DriveMutationOption
 
     return useMutation({
         mutationFn: options.mutationFn,
-        onSuccess: () => options.onSuccess(queryClient, t),
+        onSuccess: (_data, variables) => options.onSuccess(queryClient, t, variables),
         onError: (error) => {
             if (isUnauthorizedError(error)) return router.push('/login')
             toast.error(getDriveErrorMessage(error, t))
@@ -82,8 +82,8 @@ export const useDeleteFolder = (userId: string) =>
 export const useUpdateAsset = (userId: string) =>
     useDriveMutation<{ assetId: number; input: DriveAssetUpdateInput }>({
         mutationFn: ({ assetId, input }) => api.updateAsset(assetId, input),
-        onSuccess: (qc, t) => {
-            toast.success(t.renameSuccess)
+        onSuccess: (qc, t, { input }) => {
+            toast.success(input.originalName === undefined ? t.visibilityUpdated : t.renameSuccess)
             qc.invalidateQueries({ queryKey: DRIVE_QUERY_KEY.assets(userId) })
         },
     })
