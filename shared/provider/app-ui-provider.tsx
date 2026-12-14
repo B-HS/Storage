@@ -1,0 +1,25 @@
+'use client'
+
+import type { FC, PropsWithChildren } from 'react'
+import { GoToTop } from '@sharpening/shadcn/components/go-to-top'
+import { Toaster } from '@sharpening/shadcn/components/toast'
+import { TooltipProvider } from '@sharpening/shadcn/components/tooltip'
+import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
+import { useT } from '@shared/provider/i18n-provider'
+
+const TOOLTIP_DELAY_MS = 200
+
+const AppUiProvider: FC<PropsWithChildren> = ({ children }) => {
+    const { t } = useT()
+
+    return (
+        <TooltipProvider delayDuration={TOOLTIP_DELAY_MS}>
+            {children}
+            <VirtualScroll mode='window' />
+            <GoToTop ariaLabel={t.goToTop} />
+            <Toaster />
+        </TooltipProvider>
+    )
+}
+
+export { AppUiProvider }

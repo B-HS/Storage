@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
 import { type FC, type PropsWithChildren, Suspense } from 'react'
+import { AppUiProvider } from '@shared/provider/app-ui-provider'
 import { LocaleResolver } from '@shared/provider/locale-resolver'
 import { QueryProvider } from '@shared/provider/query-provider'
-import { GoToTop } from '@shared/ui/go-to-top'
-import { VirtualScroll } from '@shared/ui/virtual-scroll'
-import { cn } from '@shared/util/utils'
+import { ThemeProvider } from '@shared/provider/theme-provider'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -20,28 +18,18 @@ export const metadata: Metadata = {
     robots: { index: true, follow: true },
 }
 
-const mplus1Code = localFont({
-    src: '../public/fonts/mplus1-code-variable.woff2',
-    display: 'swap',
-    variable: '--font-sans',
-})
-
-const nanumGothic = localFont({
-    src: [{ path: '../public/fonts/nanum-gothic-regular.woff2' }, { path: '../public/fonts/nanum-gothic-bold.woff2' }],
-    display: 'swap',
-    variable: '--font-korean',
-})
-
 const RootLayout: FC<PropsWithChildren> = ({ children }) => (
-    <html lang='ko' suppressHydrationWarning className={cn('antialiased', mplus1Code.variable, nanumGothic.variable)}>
+    <html lang='ko' data-scroll-behavior='smooth' data-palette='neutral' data-radius='micro' suppressHydrationWarning>
         <body>
-            <Suspense>
-                <LocaleResolver>
-                    <QueryProvider>{children}</QueryProvider>
-                </LocaleResolver>
-            </Suspense>
-            <VirtualScroll />
-            <GoToTop />
+            <ThemeProvider>
+                <Suspense>
+                    <LocaleResolver>
+                        <QueryProvider>
+                            <AppUiProvider>{children}</AppUiProvider>
+                        </QueryProvider>
+                    </LocaleResolver>
+                </Suspense>
+            </ThemeProvider>
         </body>
     </html>
 )
