@@ -1,12 +1,13 @@
 # 합의 — Sharpening 재디자인 (2026-12-14)
 
-브랜치: `vercel`(현재 브랜치에서 진행). 세부 조사 · 설계 문서는 [../memory/sharpening-redesign/](../memory/sharpening-redesign/) 에 둔다.
+브랜치: 작업은 `feat/sharpening-redesign`(`vercel` 의 `e7eadb4` 에서 분기), 전부 끝나면 운영 브랜치 `vercel` 로 병합한다. 세부 조사 · 설계 문서는 [../memory/sharpening-redesign/](../memory/sharpening-redesign/) 에 둔다.
 
 ## 사용자 지시
 
 1. Sharpening 디자인 시스템(`/Users/hyunseokbyun/development/sharpning`)으로 storage 의 디자인을 바꾼다.
 2. 좋은 변환 선례는 mail(`/Users/hyunseokbyun/development/mail`)이다. 같은 방식으로 진행한다.
 3. 메인 세션(Fable)은 조율만 한다. Agent 도구의 서브에이전트는 쓰지 않고, Workflow 의 에이전트를 opus 와 sonnet 으로 나눠 조사 · 구현한다.
+4. (작업 중 추가) 다 끝나면 병합까지 한다 → 정리 · 리뷰 · 화면 확인이 끝난 뒤 작업 브랜치를 `vercel` 로 병합하고 push 한다.
 
 ## 메인 세션 결정 (지시 범위 안, mail 선례 기준)
 
@@ -20,7 +21,7 @@
 | D-6 | 기능 | 기존 기능은 전부 쓸 수 있어야 한다. 테마 버튼 외에 새 기능을 더하지 않는다. zustand 스토어, dnd-kit 이동, TanStack Query, 자체 i18n(ko · en · jp), better-auth 는 그대로 둔다 | [2026-07-10 합의](./2026-07-10-hub-sync-decisions.md) 15번(zustand 유지) |
 | D-7 | 패키지 | `node_modules` 안의 Sharpening 파일과 토큰 값을 고치지 않는다. 패키지에 맞는 컴포넌트가 없으면 로컬 컴포넌트를 Sharpening 토큰 · 규칙으로 칠한다. 블루프린트 칸을 채우려고 내용 없는 요소를 만들지 않는다 | mail 원칙과 같음 |
 | D-8 | 기본값 | 본문 글자 12px, 툴팁 지연 200ms 등 Sharpening 기본값을 따른다 | mail D-14 와 같음 |
-| D-9 | Git | 현재 브랜치 `vercel` 에서 검증이 끝난 단계마다 커밋한다. push 는 하지 않는다. 커밋 메시지는 최근 히스토리 8건과 같은 Conventional Commits + 영어 설명으로 쓴다 | [2026-07-10 합의](./2026-07-10-hub-sync-decisions.md) 12번(push 는 별도 요청 시). 7번은 영어 명령형 평문이라고 적었지만 이후 커밋(`b5375a6` ~ `8ed2c8d`)은 Conventional 형식이다 |
+| D-9 | Git | 작업 브랜치 `feat/sharpening-redesign` 에서 검증이 끝난 단계마다 커밋하고 그 브랜치에 push 한다. 전부 끝나면 `vercel` 로 fast-forward 병합하고 push 한다(운영 배포). 커밋 메시지는 최근 히스토리 8건과 같은 Conventional Commits + 영어 설명으로 쓴다 | 사용자 지시 4번. mail 과 같은 흐름(작업 브랜치 → `vercel` fast-forward 병합). [2026-07-10 합의](./2026-07-10-hub-sync-decisions.md) 12번(push 는 별도 요청 시)은 이 지시로 이번 작업에 한해 대체된다. 7번은 영어 명령형 평문이라고 적었지만 이후 커밋(`b5375a6` ~ `8ed2c8d`)은 Conventional 형식이다 |
 | D-10 | 화면 확인 | 저장소 밖 작업 폴더에서 모의 API + `next dev` + Playwright(헤드리스 Chromium)로 화면을 그려 확인한다. `.env` 계열 파일은 읽지도 쓰지도 않는다 | mail `docs/utils/sharpening-visual-qa` 선례 |
 
 조사 결과로 정해지는 세부 결정(컴포넌트 대응, 배치, 로컬 유지 목록)은 [../memory/sharpening-redesign/decisions.md](../memory/sharpening-redesign/decisions.md) 에 적는다.
