@@ -9,8 +9,8 @@
 > 진행 방식: 메인 세션은 조율 · 결정 · 검증 · 커밋, 조사와 구현은 Workflow(opus · sonnet). 작업 브랜치 `feat/sharpening-redesign` 에 Conventional Commits + 영어 설명으로 커밋 · push 하고, 전부 끝나면 `vercel` 로 병합한다.
 
 - [x] 0. 기준선: tsc 통과 · test 102 pass · build 성공, tarball 해시가 mail 사본과 같음
-- [ ] 1. 조사 · 설계(Workflow A): 기능 목록 · 컴포넌트 대응 · 설치 계획 · 화면 배치안 · 배치안 검증, 화면 확인 도구와 재디자인 전 화면 캡처
-- [ ] 2. 세부 결정 기록(`docs/memory/sharpening-redesign/decisions.md`)
+- [x] 1. 조사 · 설계(Workflow A): 기능 목록(F-001 ~ F-164) · 컴포넌트 대응 · 설치 계획 · 화면 배치안(1,602줄) · 배치안 검증, 화면 확인 도구와 재디자인 전 화면 캡처 81장
+- [x] 2. 세부 결정 기록(`docs/memory/sharpening-redesign/decisions.md`): Q-1 ~ Q-13, V-1 ~ V-5, E-1 ~ E-12
 - [ ] 3. 기반(Workflow B): tarball 벤더링 · 의존성 → 테마 · 글꼴 · 전역 프로바이더 → 공용 조각 · 문구 키
 - [ ] 4. 화면 재구성(Workflow C): 헤더 · 스토리지 워크벤치 · 랜딩 · 로그인 · 마이페이지 · 오류 화면
 - [ ] 5. 정리(옛 `shared/ui` · 미사용 의존성)와 규칙 · 기능 보존 리뷰, 지적 반영(Workflow D)
@@ -56,3 +56,4 @@
 - 2026-07-10: docs 검수. PROCESS·security-audit·acknowledge 를 실제 코드(git log·파일)와 대조. 드리프트 정정: (1) zustand 유지로 정정, (2) security-audit STORAGE-002/003 참조 위치가 adc76ab 리팩토링으로 이동한 사실을 각 항목에 명시. 모든 커밋 반영 확인, 작업트리 clean.
 - 2026-12-14: 작업 5(Sharpening 재디자인) 시작. 기준선 tsc 통과 · test 102 pass · build 성공. 합의 문서와 체크리스트 작성.
 - 2026-12-14: 사용자 추가 지시 "다 끝나면 merge 까지". 작업 브랜치 `feat/sharpening-redesign` 을 `e7eadb4` 에서 만들고 체크리스트에 8번(병합)을 더함.
+- 2026-12-15: Workflow A 완료(에이전트 6개). 조사 문서 4개와 결정 문서 작성. 화면 확인 도구는 저장소 밖 작업 폴더에 있고 마지막 단계에서 `docs/utils` 로 옮긴다. `next dev` 가 만든 `AGENTS.md` 는 커밋하지 않는다.

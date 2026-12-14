@@ -28,5 +28,5 @@
 
 ## 조사 전에 확인한 사실
 
-- `sonner` 의 `toast` 를 7개 파일이 호출하지만 `<Toaster />` 를 그리는 곳이 없다(`grep -rn Toaster` 0건). 지금은 업로드 성공 · 오류 토스트가 화면에 나오지 않는다. 재디자인에서 Sharpening `Toaster` 를 루트 레이아웃에 두면 토스트가 보이기 시작한다(동작 변경).
+- `sonner` 의 `toast` 를 6개 파일이 17곳에서 호출하지만 `<Toaster />` 를 그리는 곳이 없다(`grep -rn Toaster` 0건). 지금은 업로드 성공 · 오류 토스트가 화면에 나오지 않는다. 재디자인에서 Sharpening `Toaster` 를 루트 레이아웃에 두면 토스트가 보이기 시작한다(동작 변경).
 - 기준선(2026-12-14): `bunx tsc --noEmit` 통과, `bun test` 102 pass, `bun run build` 성공. bun 1.4.5, node 26.13.1.
