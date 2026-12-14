@@ -1,11 +1,10 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { HardDrivesIcon, LockIcon, LightningIcon, FolderIcon, MagnifyingGlassIcon, DeviceMobileIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
+import { Typography } from '@sharpening/shadcn/components/typography'
 import type { TranslationKeys } from '@shared/i18n/type'
 import { useT } from '@shared/provider/i18n-provider'
-import { Card, CardDescription, CardHeader, CardTitle } from '@shared/ui/card'
 
 type FeatureDef = {
     icon: Icon
@@ -13,48 +12,34 @@ type FeatureDef = {
     descKey: keyof TranslationKeys
 }
 
-const FEATURES: FeatureDef[] = [
+const FEATURES = [
     { icon: HardDrivesIcon, titleKey: 'featureUnlimitedTitle', descKey: 'featureUnlimitedDesc' },
     { icon: LockIcon, titleKey: 'featureSecurityTitle', descKey: 'featureSecurityDesc' },
     { icon: LightningIcon, titleKey: 'featureSpeedTitle', descKey: 'featureSpeedDesc' },
     { icon: FolderIcon, titleKey: 'featureFolderTitle', descKey: 'featureFolderDesc' },
     { icon: MagnifyingGlassIcon, titleKey: 'featureSearchTitle', descKey: 'featureSearchDesc' },
     { icon: DeviceMobileIcon, titleKey: 'featureMobileTitle', descKey: 'featureMobileDesc' },
-]
+] as const satisfies readonly FeatureDef[]
 
 const FeatureSection = () => {
     const { t } = useT()
 
     return (
-        <motion.section
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ duration: 0.8 }}
-            className='mx-auto max-w-5xl px-6 pb-32'>
-            <div className='mb-12 text-center'>
-                <h2 className='text-2xl font-bold tracking-tight sm:text-3xl'>{t.featuresSectionTitle}</h2>
-                <p className='mt-3 text-muted-foreground'>{t.featuresSectionSubtitle}</p>
+        <section className='border-t border-border bg-background'>
+            <div className='flex flex-col gap-1 border-b border-border px-6 py-6'>
+                <Typography variant='h2'>{t.featuresSectionTitle}</Typography>
+                <p className='text-xs text-muted-foreground'>{t.featuresSectionSubtitle}</p>
             </div>
-            <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
-                {FEATURES.map((feature, i) => (
-                    <motion.div
-                        key={feature.titleKey}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.1, duration: 0.5 }}>
-                        <Card className='h-full'>
-                            <CardHeader>
-                                <feature.icon className='mb-2 size-6 text-primary' weight='duotone' />
-                                <CardTitle className='text-base'>{t[feature.titleKey] as string}</CardTitle>
-                                <CardDescription>{t[feature.descKey] as string}</CardDescription>
-                            </CardHeader>
-                        </Card>
-                    </motion.div>
+            <ul className='grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-6'>
+                {FEATURES.map((feature) => (
+                    <li key={feature.titleKey} className='flex flex-col gap-2 bg-card p-5'>
+                        <feature.icon aria-hidden='true' weight='duotone' className='size-5 text-muted-foreground' />
+                        <h3 className='text-sm font-semibold'>{t[feature.titleKey]}</h3>
+                        <p className='text-xs leading-relaxed text-muted-foreground'>{t[feature.descKey]}</p>
+                    </li>
                 ))}
-            </div>
-        </motion.section>
+            </ul>
+        </section>
     )
 }
 

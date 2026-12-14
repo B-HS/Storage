@@ -5,8 +5,10 @@ import { AppHeader } from '@widgets/header/app-header'
 const MainLayout: FC<PropsWithChildren> = ({ children }) => {
     return (
         <AuthProvider>
-            <AppHeader />
-            <main>{children}</main>
+            <div className='flex min-h-dvh flex-col bg-background text-foreground'>
+                <AppHeader />
+                <main className='flex min-w-0 flex-1 flex-col'>{children}</main>
+            </div>
         </AuthProvider>
     )
 }

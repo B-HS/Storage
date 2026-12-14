@@ -6,13 +6,17 @@ const AuthSidebar = () => {
     const { t } = useT()
 
     return (
-        <div className='hidden flex-1 items-center justify-center bg-muted lg:flex'>
-            <div className='flex flex-col items-center gap-4 px-8 text-center'>
-                <div className='flex size-16 items-center justify-center border bg-background text-2xl font-bold'>B</div>
-                <h2 className='text-xl font-semibold tracking-tight'>Storage</h2>
-                <p className='max-w-sm text-sm text-muted-foreground'>{t.authLayoutDescription}</p>
-            </div>
-        </div>
+        <aside className='hidden flex-col justify-between border-e border-border bg-sidebar p-8 lg:flex'>
+            <span className='inline-flex items-center gap-2 text-xs font-semibold tracking-tight'>
+                <span
+                    aria-hidden='true'
+                    className='inline-flex size-5 items-center justify-center bg-foreground font-mono text-2xs font-semibold text-background'>
+                    B
+                </span>
+                Storage
+            </span>
+            <p className='max-w-sm text-sm leading-relaxed text-muted-foreground'>{t.authLayoutDescription}</p>
+        </aside>
     )
 }
 

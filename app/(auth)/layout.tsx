@@ -3,9 +3,9 @@ import { AuthSidebar } from '@/features/auth/auth-sidebar'
 
 const AuthLayout: FC<PropsWithChildren> = ({ children }) => {
     return (
-        <div className='flex min-h-svh'>
+        <div className='grid min-h-dvh grid-cols-1 bg-background text-foreground lg:grid-cols-2'>
             <AuthSidebar />
-            <div className='flex flex-1 items-center justify-center p-6'>{children}</div>
+            <main className='grid place-items-center p-4'>{children}</main>
         </div>
     )
 }

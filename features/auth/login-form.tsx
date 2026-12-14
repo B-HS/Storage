@@ -1,12 +1,14 @@
 'use client'
 
+import { useId } from 'react'
 import { GithubLogoIcon, GoogleLogoIcon } from '@phosphor-icons/react'
+import { Button } from '@sharpening/shadcn/components/button'
 import { signIn } from '@entities/auth/auth-client'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
 
 const LoginForm = () => {
     const { t } = useT()
+    const headingId = useId()
 
     const getCallbackURL = () => `${window.location.origin}/storage`
 
@@ -14,22 +16,24 @@ const LoginForm = () => {
     const handleGoogle = () => signIn.social({ provider: 'google', callbackURL: getCallbackURL() })
 
     return (
-        <div className='w-full max-w-sm'>
-            <div className='mb-8 text-center'>
-                <h1 className='text-2xl font-bold tracking-tight'>{t.login}</h1>
-                <p className='mt-2 text-sm text-muted-foreground'>{t.loginSubtitle}</p>
+        <section aria-labelledby={headingId} className='w-full max-w-sm border border-border bg-card'>
+            <div className='flex h-10 items-center border-b border-border px-4'>
+                <h1 id={headingId} className='text-sm font-semibold'>
+                    {t.login}
+                </h1>
             </div>
-            <div className='flex flex-col gap-3'>
-                <Button variant='outline' className='w-full gap-2' onClick={handleGithub}>
-                    <GithubLogoIcon className='size-5' />
+            <div className='flex flex-col gap-3 p-4'>
+                <p className='text-xs text-muted-foreground'>{t.loginSubtitle}</p>
+                <Button variant='outline' size='lg' className='w-full' onClick={handleGithub}>
+                    <GithubLogoIcon aria-hidden='true' />
                     GitHub
                 </Button>
-                <Button variant='outline' className='w-full gap-2' onClick={handleGoogle}>
-                    <GoogleLogoIcon className='size-5' />
+                <Button variant='outline' size='lg' className='w-full' onClick={handleGoogle}>
+                    <GoogleLogoIcon aria-hidden='true' />
                     Google
                 </Button>
             </div>
-        </div>
+        </section>
     )
 }
 

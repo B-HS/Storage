@@ -1,20 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { type ChangeEvent, useId, useState } from 'react'
 import { toast } from 'sonner'
+import { Avatar, AvatarFallback, AvatarImage } from '@sharpening/shadcn/components/avatar'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Spinner } from '@sharpening/shadcn/components/spinner'
 import { updateUser } from '@entities/auth/auth-client'
 import { useAuth } from '@shared/provider/auth-provider'
 import { useT } from '@shared/provider/i18n-provider'
-import { Avatar, AvatarFallback, AvatarImage } from '@shared/ui/avatar'
-import { Button } from '@shared/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shared/ui/card'
-import { Input } from '@shared/ui/input'
-import { Label } from '@shared/ui/label'
-import { Separator } from '@shared/ui/separator'
 
 const ProfileCard = () => {
     const { user } = useAuth()
     const { t } = useT()
+    const nameId = useId()
+    const editId = useId()
     const [name, setName] = useState(user?.name ?? '')
     const [isPending, setIsPending] = useState(false)
 
@@ -22,6 +23,8 @@ const ProfileCard = () => {
 
     const fallbackInitial = user.name.charAt(0).toUpperCase()
     const isDirty = name.trim() !== user.name
+
+    const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)
 
     const handleSave = async () => {
         if (!isDirty || !name.trim()) return
@@ -37,39 +40,45 @@ const ProfileCard = () => {
     }
 
     return (
-        <div className='mx-auto max-w-lg space-y-6 p-6'>
-            <div className='flex flex-col items-center gap-4'>
-                <Avatar className='size-20'>
-                    <AvatarImage src={user.image ?? undefined} alt={user.name} />
-                    <AvatarFallback className='text-2xl font-medium'>{fallbackInitial}</AvatarFallback>
+        <div className='grid flex-1 grid-cols-1 gap-px bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+            <section aria-labelledby={nameId} className='flex flex-col items-center justify-center gap-3 bg-card p-8 text-center'>
+                <Avatar className='size-16'>
+                    <AvatarImage src={user.image ?? undefined} alt='' />
+                    <AvatarFallback className='text-sm'>{fallbackInitial}</AvatarFallback>
                 </Avatar>
-                <div className='text-center'>
-                    <h1 className='text-xl font-bold'>{user.name}</h1>
-                    <p className='text-sm text-muted-foreground'>{user.email}</p>
+                <div className='flex max-w-full min-w-0 flex-col gap-1'>
+                    <h2 id={nameId} className='truncate text-sm leading-normal font-semibold'>
+                        {user.name}
+                    </h2>
+                    <p className='truncate text-xs leading-normal text-muted-foreground'>{user.email}</p>
                 </div>
-            </div>
-
-            <Separator />
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className='text-base'>{t.profileEdit}</CardTitle>
-                    <CardDescription>{t.profileEditDesc}</CardDescription>
-                </CardHeader>
-                <CardContent className='flex flex-col gap-4'>
-                    <div className='flex flex-col gap-2'>
-                        <Label htmlFor='profile-name'>{t.name}</Label>
-                        <Input id='profile-name' value={name} onChange={(e) => setName(e.target.value)} />
+            </section>
+            <section aria-labelledby={editId} className='flex flex-col justify-between bg-card'>
+                <div className='flex flex-col'>
+                    <div className='flex flex-col gap-1 border-b border-border px-4 py-3'>
+                        <h2 id={editId} className='text-sm font-semibold'>
+                            {t.profileEdit}
+                        </h2>
+                        <p className='text-xs text-muted-foreground'>{t.profileEditDesc}</p>
                     </div>
-                    <div className='flex flex-col gap-2'>
-                        <Label htmlFor='profile-email'>{t.email}</Label>
-                        <Input id='profile-email' type='email' value={user.email} disabled />
+                    <div className='grid grid-cols-1 gap-4 p-4 md:grid-cols-2'>
+                        <Field>
+                            <FieldLabel htmlFor='profile-name'>{t.name}</FieldLabel>
+                            <Input id='profile-name' value={name} onChange={handleNameChange} />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor='profile-email'>{t.email}</FieldLabel>
+                            <Input id='profile-email' type='email' value={user.email} disabled />
+                        </Field>
                     </div>
-                    <Button className='self-end' onClick={handleSave} disabled={!isDirty || isPending}>
-                        {isPending ? '...' : t.save}
+                </div>
+                <div className='flex justify-end border-t border-border bg-muted/35 p-3'>
+                    <Button onClick={handleSave} disabled={!isDirty || isPending}>
+                        {isPending && <Spinner label={t.loading} className='size-3.5 text-current' />}
+                        {t.save}
                     </Button>
-                </CardContent>
-            </Card>
+                </div>
+            </section>
         </div>
     )
 }

@@ -1,62 +1,69 @@
 'use client'
 
-import { FolderIcon } from '@phosphor-icons/react'
 import Image from 'next/image'
 import type { FC } from 'react'
+import { FolderIcon } from '@phosphor-icons/react'
 import { useDraggable } from '@dnd-kit/core'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId, getItemName, isImageAsset } from '@entities/drive/util'
 import { ZOOM_GRID_SIZES } from '@shared/constant/storage'
 import { useDoubleClick } from '@shared/hook/use-double-click'
+import { useIsMobile } from '@shared/hook/use-media-query'
+import { useT } from '@shared/provider/i18n-provider'
+import { useStorageStore } from '@shared/store/storage-store'
 import { getFileIcon } from '@shared/util/file-icon-map'
 import { formatFileSize } from '@shared/util/format-file-size'
 import { cn } from '@shared/util/utils'
-import { useIsMobile } from '@shared/hook/use-media-query'
-import { useStorageStore } from '@shared/store/storage-store'
 import { FileContextMenu } from '@/features/storage/file-context-menu'
 
 type FileCardProps = {
     item: DriveItem
-    onNavigateFolder?: (folderId: string) => void
+    onNavigateFolder: (folderId: string) => void
 }
 
 const FileCard: FC<FileCardProps> = ({ item, onNavigateFolder }) => {
     const isMobile = useIsMobile()
+    const { t } = useT()
     const { select, isSelected, setDetailItem, setPreview, zoomLevel } = useStorageStore()
     const id = getItemId(item)
     const name = getItemName(item)
-    const selected = isSelected(id)
+    const isItemSelected = isSelected(id)
     const isFolder = item.kind === 'folder'
     const isImage = isImageAsset(item)
     const isPreparing = item.kind === 'asset' && (item.data.uploadStatus === 'preparing' || item.data.uploadStatus === 'uploading')
-    const { icon: FileIconComp } = getFileIcon(name)
+    const ItemIcon = isFolder ? FolderIcon : getFileIcon(name).icon
     const zoom = ZOOM_GRID_SIZES[zoomLevel]
     const thumbnail = item.kind === 'asset' ? item.data.thumbnail : null
+
+    const getStatus = () => {
+        if (item.kind === 'folder') return null
+        if (isPreparing) return { text: t.uploadingStatus, className: undefined }
+        if (item.data.uploadStatus === 'failed') return { text: t.uploadFailedStatus, className: 'text-destructive' }
+        return { text: formatFileSize(item.data.sizeBytes), className: 'font-mono tabular-nums' }
+    }
+
+    const status = getStatus()
 
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data: { item } })
 
     const { onClick } = useDoubleClick({
         onSingleClick: () => {
-            if (isMobile) {
-                if (isFolder) onNavigateFolder?.(item.data.id)
-                else {
-                    select(id)
-                    setDetailItem(item)
-                }
-            } else {
-                select(id)
-                setDetailItem(item)
+            if (isMobile && isFolder) {
+                onNavigateFolder(item.data.id)
+                return
             }
+            select(id)
+            setDetailItem(item)
         },
         onDoubleClick: () => {
-            if (!isMobile) {
-                if (isFolder) onNavigateFolder?.(item.data.id)
-                else if (isImage && item.kind === 'asset') setPreview(item.data, item.data.thumbnail)
+            if (isMobile) return
+            if (isFolder) {
+                onNavigateFolder(item.data.id)
+                return
             }
+            if (isImage && item.kind === 'asset') setPreview(item.data, item.data.thumbnail)
         },
     })
-
-    const iconSize = Number(zoom.icon.replace('size-', '')) * 4
 
     return (
         <FileContextMenu item={item}>
@@ -64,30 +71,26 @@ const FileCard: FC<FileCardProps> = ({ item, onNavigateFolder }) => {
                 ref={setNodeRef}
                 {...attributes}
                 {...listeners}
+                type='button'
                 onClick={onClick}
+                aria-pressed={isItemSelected}
+                data-selected={isItemSelected}
                 className={cn(
-                    'flex w-full flex-col items-center gap-2 border p-3 text-center transition-colors hover:bg-muted',
-                    selected && 'border-primary bg-muted',
-                    isDragging && 'opacity-50',
-                    isPreparing && 'opacity-60 animate-pulse',
+                    'relative flex w-full min-w-0 flex-col items-center gap-2 border-e border-b border-border p-3 text-center transition-colors focus-visible:-outline-offset-1',
+                    isItemSelected ? 'bg-muted ring-1 ring-signal ring-inset' : 'bg-card hover:bg-muted/60',
+                    isDragging && '*:opacity-50',
                 )}>
-                <div className={cn('flex items-center justify-center', zoom.container)}>
+                <span className={cn('flex shrink-0 items-center justify-center overflow-hidden', zoom.container, isPreparing && 'animate-pulse')}>
                     {isImage && thumbnail ? (
-                        <Image src={thumbnail} alt={name} width={iconSize} height={iconSize} className={cn(zoom.container, 'object-cover')} />
-                    ) : isFolder ? (
-                        <FolderIcon className={cn(zoom.icon, 'text-primary')} />
+                        <Image src={thumbnail} alt='' width={zoom.containerPx} height={zoom.containerPx} className='size-full object-cover' />
                     ) : (
-                        <FileIconComp className={cn(zoom.icon, 'text-muted-foreground')} />
+                        <ItemIcon aria-hidden='true' weight={isFolder ? 'duotone' : 'regular'} className={cn(zoom.icon, 'text-muted-foreground')} />
                     )}
-                </div>
-                <div className='w-full min-w-0'>
-                    <p className={cn('truncate font-normal', zoom.text, isPreparing && 'text-muted-foreground')}>{name}</p>
-                    {item.kind === 'asset' && (
-                        <p className='text-[10px] text-muted-foreground'>
-                            {isPreparing ? '업로드 중...' : item.data.uploadStatus === 'failed' ? '업로드 실패' : formatFileSize(item.data.sizeBytes)}
-                        </p>
-                    )}
-                </div>
+                </span>
+                <span className='flex w-full min-w-0 flex-col gap-0.5'>
+                    <span className={cn('truncate leading-normal', zoom.text, isPreparing && 'text-muted-foreground')}>{name}</span>
+                    {status && <span className={cn('truncate text-2xs leading-normal text-muted-foreground', status.className)}>{status.text}</span>}
+                </span>
             </button>
         </FileContextMenu>
     )

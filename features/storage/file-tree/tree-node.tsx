@@ -10,6 +10,7 @@ import { cn } from '@shared/util/utils'
 import { useStorageStore } from '@shared/store/storage-store'
 import { FileContextMenu } from '@/features/storage/file-context-menu'
 import { TreeFileNode } from '@/features/storage/file-tree/tree-file-node'
+import { getTreeIndentPx } from '@/features/storage/file-tree/tree-indent'
 
 type TreeNodeProps = {
     userId: string
@@ -38,20 +39,28 @@ const TreeNode: FC<TreeNodeProps> = ({ userId, folder, depth }) => {
         <div ref={setNodeRef}>
             <FileContextMenu item={folderItem}>
                 <button
+                    type='button'
                     onClick={onClick}
+                    aria-expanded={isExpanded}
+                    aria-current={isActive ? 'page' : undefined}
+                    style={{ paddingInlineStart: `${getTreeIndentPx(depth)}px` }}
                     className={cn(
-                        'flex w-full min-w-0 items-center gap-1.5 py-1 pr-2 text-left text-sm hover:bg-muted',
-                        isActive && 'bg-muted',
-                        isOver && 'bg-primary/10',
-                    )}
-                    style={{ paddingLeft: `${depth * 16 + 8}px` }}>
-                    <CaretRightIcon className={cn('size-3 shrink-0 transition-transform', isExpanded && 'rotate-90')} />
+                        'flex h-8 w-full min-w-0 items-center gap-1.5 pe-2 text-start text-xs leading-none transition-colors focus-visible:-outline-offset-1',
+                        isActive
+                            ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
+                            : 'text-sidebar-foreground hover:bg-sidebar-accent/70',
+                        isOver && 'bg-sidebar-accent ring-1 ring-signal ring-inset',
+                    )}>
+                    <CaretRightIcon
+                        aria-hidden='true'
+                        className={cn('size-3 shrink-0 transition-transform duration-150', isExpanded && 'rotate-90')}
+                    />
                     {isExpanded ? (
-                        <FolderOpenIcon className='size-4 shrink-0 text-primary' weight='duotone' />
+                        <FolderOpenIcon aria-hidden='true' weight='duotone' className='size-4 shrink-0' />
                     ) : (
-                        <FolderIcon className='size-4 shrink-0 text-primary' weight='duotone' />
+                        <FolderIcon aria-hidden='true' weight='duotone' className='size-4 shrink-0' />
                     )}
-                    <span className='truncate'>{folder.name}</span>
+                    <span className='truncate leading-normal'>{folder.name}</span>
                 </button>
             </FileContextMenu>
             {isExpanded && (

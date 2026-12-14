@@ -1,21 +1,40 @@
-import { SkeletonBlock } from '@shared/ui/skeleton-block'
+import { Skeleton } from '@sharpening/shadcn/components/skeleton'
 
 const MyPageLoading = () => {
     return (
-        <div className='mx-auto max-w-lg space-y-6 p-6'>
-            <div className='flex flex-col items-center gap-4'>
-                <SkeletonBlock className='size-20 rounded-full' />
-                <div className='flex flex-col items-center gap-2'>
-                    <SkeletonBlock className='h-5 w-24' />
-                    <SkeletonBlock className='h-3.5 w-36' />
-                </div>
+        <div className='flex flex-1 flex-col bg-background'>
+            <div className='flex h-sub-bar shrink-0 items-center border-b border-border px-4'>
+                <Skeleton className='h-3.5 w-20' />
             </div>
-            <SkeletonBlock className='h-px w-full' />
-            <div className='flex flex-col gap-4 border p-6'>
-                <SkeletonBlock className='h-4 w-20' />
-                <SkeletonBlock className='h-8 w-full' />
-                <SkeletonBlock className='h-8 w-full' />
-                <SkeletonBlock className='ml-auto h-8 w-14' />
+            <div className='grid flex-1 grid-cols-1 gap-px bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+                <div className='flex flex-col items-center justify-center gap-3 bg-card p-8'>
+                    <Skeleton className='size-16' />
+                    <div className='flex flex-col items-center gap-1'>
+                        <Skeleton className='h-3.5 w-24' />
+                        <Skeleton className='h-3 w-36' />
+                    </div>
+                </div>
+                <div className='flex flex-col justify-between bg-card'>
+                    <div className='flex flex-col'>
+                        <div className='flex flex-col gap-1 border-b border-border px-4 py-3'>
+                            <Skeleton className='h-3.5 w-20' />
+                            <Skeleton className='h-3 w-40' />
+                        </div>
+                        <div className='grid grid-cols-1 gap-4 p-4 md:grid-cols-2'>
+                            <div className='flex flex-col gap-2'>
+                                <Skeleton className='h-3 w-12' />
+                                <Skeleton className='h-8 w-full' />
+                            </div>
+                            <div className='flex flex-col gap-2'>
+                                <Skeleton className='h-3 w-12' />
+                                <Skeleton className='h-8 w-full' />
+                            </div>
+                        </div>
+                    </div>
+                    <div className='flex justify-end border-t border-border bg-muted/35 p-3'>
+                        <Skeleton className='h-8 w-14' />
+                    </div>
+                </div>
             </div>
         </div>
     )

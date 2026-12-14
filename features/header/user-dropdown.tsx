@@ -1,31 +1,30 @@
 'use client'
 
-import { GlobeIcon, SignOutIcon, UserIcon, HardDrivesIcon } from '@phosphor-icons/react'
+import { HardDrivesIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
-import type { Locale } from '@shared/i18n/type'
-import { SUPPORTED_LOCALES } from '@shared/i18n'
-import { useAuth } from '@shared/provider/auth-provider'
-import { useT } from '@shared/provider/i18n-provider'
-import { Avatar, AvatarFallback, AvatarImage } from '@shared/ui/avatar'
+import type { FC } from 'react'
+import { Avatar, AvatarFallback, AvatarImage } from '@sharpening/shadcn/components/avatar'
+import { Button } from '@sharpening/shadcn/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
-    DropdownMenuSub,
-    DropdownMenuSubContent,
-    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
-} from '@shared/ui/dropdown-menu'
+} from '@sharpening/shadcn/components/dropdown-menu'
+import { LOCALE_HTML_LANG, LOCALE_LABELS } from '@shared/constant/locale'
+import { SUPPORTED_LOCALES, isValidLocale } from '@shared/i18n'
+import { useAuth } from '@shared/provider/auth-provider'
+import { useT } from '@shared/provider/i18n-provider'
 
-const LOCALE_LABELS: Record<Locale, string> = {
-    ko: '한국어',
-    en: 'English',
-    jp: '日本語',
+type UserDropdownProps = {
+    className?: string
 }
 
-const UserDropdown = () => {
+const UserDropdown: FC<UserDropdownProps> = ({ className }) => {
     const { user, logout } = useAuth()
     const { t, locale, setLocale } = useT()
 
@@ -36,56 +35,49 @@ const UserDropdown = () => {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button className='flex items-center gap-2 outline-none'>
-                    <Avatar className='size-8 cursor-pointer'>
-                        <AvatarImage src={user.image ?? undefined} alt={user.name} />
-                        <AvatarFallback className='text-xs font-medium'>{fallbackInitial}</AvatarFallback>
+                <Button type='button' variant='ghost' size='bar-icon' aria-label={t.accountMenu} className={className}>
+                    <Avatar className='size-6'>
+                        <AvatarImage src={user.image ?? undefined} alt='' />
+                        <AvatarFallback>{fallbackInitial}</AvatarFallback>
                     </Avatar>
-                </button>
+                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end' className='w-56'>
-                <DropdownMenuLabel className='font-normal'>
-                    <div className='flex items-center gap-3'>
-                        <Avatar className='size-9'>
-                            <AvatarImage src={user.image ?? undefined} alt={user.name} />
-                            <AvatarFallback className='text-xs font-medium'>{fallbackInitial}</AvatarFallback>
-                        </Avatar>
-                        <div className='flex flex-col'>
-                            <span className='text-sm font-semibold'>{user.name}</span>
-                            <span className='text-xs text-muted-foreground'>{user.email}</span>
-                        </div>
+                <div className='flex items-center gap-2.5 px-2 py-1.5'>
+                    <Avatar className='size-8'>
+                        <AvatarImage src={user.image ?? undefined} alt='' />
+                        <AvatarFallback>{fallbackInitial}</AvatarFallback>
+                    </Avatar>
+                    <div className='flex min-w-0 flex-col gap-0.5'>
+                        <span className='truncate text-xs leading-normal font-medium'>{user.name}</span>
+                        <span className='truncate text-2xs leading-normal text-muted-foreground'>{user.email}</span>
                     </div>
-                </DropdownMenuLabel>
+                </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                     <Link href='/mypage'>
-                        <UserIcon className='mr-2 size-4' />
+                        <UserIcon aria-hidden='true' />
                         {t.myPage}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link href='/storage'>
-                        <HardDrivesIcon className='mr-2 size-4' />
+                        <HardDrivesIcon aria-hidden='true' />
                         {t.myStorage}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                        <GlobeIcon className='mr-2 size-4' />
-                        {LOCALE_LABELS[locale]}
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                        {SUPPORTED_LOCALES.map((l) => (
-                            <DropdownMenuItem key={l} onClick={() => setLocale(l)} className={locale === l ? 'bg-muted' : ''}>
-                                {LOCALE_LABELS[l]}
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isValidLocale(value) && setLocale(value)}>
+                    {SUPPORTED_LOCALES.map((option) => (
+                        <DropdownMenuRadioItem key={option} value={option} lang={LOCALE_HTML_LANG[option]}>
+                            {LOCALE_LABELS[option]}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout}>
-                    <SignOutIcon className='mr-2 size-4' />
+                    <SignOutIcon aria-hidden='true' />
                     {t.logout}
                 </DropdownMenuItem>
             </DropdownMenuContent>

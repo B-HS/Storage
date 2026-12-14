@@ -1,30 +1,23 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { FADE_UP, MOTION_DURATION, STAGGER } from '@shared/constant/motion'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Typography } from '@sharpening/shadcn/components/typography'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
 
 const CtaSection = () => {
     const { t } = useT()
 
     return (
-        <motion.section variants={STAGGER} initial='initial' whileInView='animate' viewport={{ once: true }} className='border-t py-24 text-center'>
-            <div className='mx-auto max-w-md px-6'>
-                <motion.h2 variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='text-2xl font-bold tracking-tight'>
-                    {t.ctaTitle}
-                </motion.h2>
-                <motion.p variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='mt-3 text-muted-foreground'>
-                    {t.ctaDescription}
-                </motion.p>
-                <motion.div variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='mt-8'>
-                    <Button asChild size='lg'>
-                        <Link href='/login'>{t.ctaButton}</Link>
-                    </Button>
-                </motion.div>
+        <section className='flex flex-col gap-4 border-t border-border bg-background px-6 py-10 md:flex-row md:items-center md:justify-between'>
+            <div className='flex flex-col gap-1'>
+                <Typography variant='h2'>{t.ctaTitle}</Typography>
+                <p className='text-xs text-muted-foreground'>{t.ctaDescription}</p>
             </div>
-        </motion.section>
+            <Button asChild size='lg' className='w-full md:w-auto'>
+                <Link href='/login'>{t.ctaButton}</Link>
+            </Button>
+        </section>
     )
 }
 

@@ -1,43 +1,31 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { FADE_UP, MOTION_DURATION, STAGGER } from '@shared/constant/motion'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Typography } from '@sharpening/shadcn/components/typography'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
 
 const HeroSection = () => {
     const { t } = useT()
 
     return (
-        <motion.section
-            variants={STAGGER}
-            initial='initial'
-            animate='animate'
-            className='flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center px-6 text-center'>
-            <motion.p variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='text-sm font-medium text-muted-foreground'>
-                {t.heroTagline}
-            </motion.p>
-            <motion.h1
-                variants={FADE_UP}
-                transition={{ duration: MOTION_DURATION }}
-                className='mt-4 max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl'>
+        <section className='flex min-h-[calc(100svh-var(--sp-dim-header-height-mobile))] flex-col items-center justify-center gap-6 bg-background px-6 py-16 text-center md:min-h-[calc(100svh-var(--sp-dim-header-height))]'>
+            <p className='text-xs font-medium text-muted-foreground'>{t.heroTagline}</p>
+            <Typography variant='display' className='max-w-2xl'>
                 {t.heroTitle1}
                 <br />
-                <span className='text-primary'>{t.heroTitle2}</span>
-            </motion.h1>
-            <motion.p variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='mt-6 max-w-md text-lg text-muted-foreground'>
-                {t.heroDescription}
-            </motion.p>
-            <motion.div variants={FADE_UP} transition={{ duration: MOTION_DURATION }} className='mt-10 flex gap-3'>
+                <span className='text-muted-foreground'>{t.heroTitle2}</span>
+            </Typography>
+            <p className='max-w-md text-sm leading-relaxed text-muted-foreground'>{t.heroDescription}</p>
+            <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row'>
                 <Button asChild size='lg'>
                     <Link href='/storage'>{t.heroCtaPrimary}</Link>
                 </Button>
                 <Button asChild variant='outline' size='lg'>
                     <Link href='/login'>{t.heroCtaSecondary}</Link>
                 </Button>
-            </motion.div>
-        </motion.section>
+            </div>
+        </section>
     )
 }
 

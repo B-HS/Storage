@@ -3,9 +3,9 @@
 import type { FC } from 'react'
 import { getItemName } from '@entities/drive/util'
 import { useRenameFolder, useUpdateAsset } from '@entities/drive/query'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
 import { useT } from '@shared/provider/i18n-provider'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@shared/ui/dialog'
-import { VisuallyHidden } from 'radix-ui'
+import { CloseBarButton } from '@shared/ui/close-bar-button'
 import { useStorageStore } from '@shared/store/storage-store'
 import { RenameForm } from '@/features/storage/rename-form'
 
@@ -29,18 +29,27 @@ const RenameDialog: FC<RenameDialogProps> = ({ userId }) => {
     }
 
     const itemName = renameTarget ? getItemName(renameTarget) : ''
-    const itemId = renameTarget ? (renameTarget.kind === 'folder' ? renameTarget.data.id : String(renameTarget.data.id)) : ''
+    const itemId = renameTarget ? String(renameTarget.data.id) : ''
 
     return (
         <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && setRenameTarget(null)}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{t.renameTitle}</DialogTitle>
-                    <VisuallyHidden.Root>
-                        <DialogDescription>{t.newName}</DialogDescription>
-                    </VisuallyHidden.Root>
+            <DialogContent hasCloseButton={false}>
+                <DialogHeader className='h-sub-bar flex-row items-center justify-between gap-2 py-0 ps-4 pe-0'>
+                    <DialogTitle className='min-w-0 truncate'>{t.renameTitle}</DialogTitle>
+                    <DialogDescription className='sr-only'>{t.newName}</DialogDescription>
+                    <DialogClose asChild>
+                        <CloseBarButton label={t.close} />
+                    </DialogClose>
                 </DialogHeader>
-                {renameTarget && <RenameForm key={itemId} initialName={itemName} onSave={handleSave} onCancel={() => setRenameTarget(null)} isPending={isPending} />}
+                {renameTarget && (
+                    <RenameForm
+                        key={itemId}
+                        initialName={itemName}
+                        onSave={handleSave}
+                        onCancel={() => setRenameTarget(null)}
+                        isPending={isPending}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     )

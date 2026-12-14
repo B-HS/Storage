@@ -3,21 +3,37 @@
 import Link from 'next/link'
 import { useAuth } from '@shared/provider/auth-provider'
 import { LocaleDropdown } from '@/features/header/locale-dropdown'
+import { ThemeCycleButton } from '@/features/header/theme-cycle-button'
 import { UserDropdown } from '@/features/header/user-dropdown'
 
+const UTILITY_CELL_CLASS = 'border-s border-border'
+
 const AppHeader = () => {
-    const { user } = useAuth()
+    const { user, isLoading } = useAuth()
+
+    const renderAccountCell = () => {
+        if (isLoading) return <span aria-hidden='true' className={`w-10 ${UTILITY_CELL_CLASS}`} />
+        if (user) return <UserDropdown className={UTILITY_CELL_CLASS} />
+        return <LocaleDropdown className={UTILITY_CELL_CLASS} />
+    }
 
     return (
-        <header className='sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-sm'>
-            <div className='flex h-9 items-center justify-between px-2'>
-                <Link href='/' className='inline-flex items-center gap-0.75 font-bold tracking-tight'>
-                    <div className='inline-flex aspect-square size-5 items-center justify-center border border-foreground bg-foreground text-background'>
-                        B
-                    </div>
-                    <span>Storage</span>
-                </Link>
-                {user ? <UserDropdown /> : <LocaleDropdown />}
+        <header
+            data-sticky-chrome='header'
+            className='sticky top-0 z-30 flex h-header-mobile shrink-0 items-stretch justify-between border-b border-border bg-sidebar md:h-header'>
+            <Link
+                href='/'
+                className='inline-flex h-full shrink-0 items-center gap-2 border-e border-border px-3 text-xs leading-none font-semibold tracking-tight text-foreground transition-colors outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring md:w-rail'>
+                <span
+                    aria-hidden='true'
+                    className='inline-flex size-5 shrink-0 items-center justify-center bg-foreground font-mono text-2xs font-semibold text-background'>
+                    B
+                </span>
+                <span>Storage</span>
+            </Link>
+            <div className='flex h-full shrink-0 items-stretch'>
+                <ThemeCycleButton className={UTILITY_CELL_CLASS} />
+                {renderAccountCell()}
             </div>
         </header>
     )

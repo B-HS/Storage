@@ -1,9 +1,13 @@
 'use client'
 
-import { Fragment, type FC, useRef, useState } from 'react'
+import { type ChangeEvent, type FC, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { ListIcon } from '@phosphor-icons/react'
+import { TreeStructureIcon } from '@phosphor-icons/react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@sharpening/shadcn/components/sheet'
+import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
+import { toast } from 'sonner'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId, getItemName, isImageAsset } from '@entities/drive/util'
 import { getDriveErrorMessage } from '@entities/drive/error'
@@ -21,34 +25,55 @@ import {
     useUpdateAsset,
 } from '@entities/drive/query'
 import { uploadFileWithProgress, validateBeforeUpload } from '@entities/drive/upload'
+import type { TranslationKeys } from '@shared/i18n/type'
 import { useKeyboardShortcut } from '@shared/hook/use-keyboard-shortcut'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@shared/ui/breadcrumb'
-import { Sheet, SheetContent, SheetTrigger } from '@shared/ui/sheet'
-import { TooltipProvider } from '@shared/ui/tooltip'
 import { useStorageStore } from '@shared/store/storage-store'
+import { CloseBarButton } from '@shared/ui/close-bar-button'
+import { LoadErrorAlert } from '@shared/ui/load-error-alert'
+import { cn } from '@shared/util/utils'
 import { FileTree } from '@/features/storage/file-tree/file-tree'
 import { FileGrid } from '@/features/storage/file-grid/file-grid'
 import { FileList } from '@/features/storage/file-grid/file-list'
 import { ActionBar } from '@/features/storage/action-bar'
 import { ViewToggle } from '@/features/storage/view-toggle'
+import { FolderBreadcrumb } from '@/features/storage/folder-breadcrumb'
+import { StoragePagination } from '@/features/storage/storage-pagination'
 import { ImagePreview } from '@/features/storage/image-preview'
 import { DeleteConfirmDialog } from '@/features/storage/delete-confirm-dialog'
 import { RenameDialog } from '@/features/storage/rename-dialog'
 import { DropZone } from '@/features/storage/drop-zone'
 import { FileDetailPanel } from '@/features/storage/file-detail-panel'
 import { CreateFolderDialog } from '@/features/storage/create-folder-dialog'
-import { UploadToast } from '@widgets/storage/upload-toast'
-import { toast } from 'sonner'
+import { STORAGE_SHELL_CLASS } from '@/features/storage/storage-shell'
+import { TransferPanel } from '@widgets/storage/transfer-panel'
 
 type StorageLayoutProps = {
     userId: string
 }
 
 const DELETE_PROGRESS_CLEAR_DELAY_MS = 2000
+const MAX_CONCURRENT_UPLOADS = 5
+const TREE_ASSET_LIMIT = 100
+const CONTENT_ASSET_LIMIT = 20
+const DRAG_ACTIVATION_DISTANCE_PX = 8
+const TOUCH_ACTIVATION_DELAY_MS = 200
+const TOUCH_ACTIVATION_TOLERANCE_PX = 5
+
+const UPLOAD_VALIDATION_MESSAGE_KEY = {
+    DRIVE_FILE_TOO_LARGE: 'errorFileTooLarge',
+    DRIVE_FILE_EMPTY: 'errorFileEmpty',
+    DRIVE_BLOCKED_EXTENSION: 'errorBlockedExtension',
+} as const satisfies Record<NonNullable<ReturnType<typeof validateBeforeUpload>>, keyof TranslationKeys>
 
 const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
+    const fileInputRef = useRef<HTMLInputElement>(null)
+    const uploadQueueRef = useRef<(() => void)[]>([])
+    const activeUploadsRef = useRef(0)
+    const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
+    const [isTreeSheetOpen, setIsTreeSheetOpen] = useState(false)
+    const [dragItem, setDragItem] = useState<DriveItem | null>(null)
+
     const store = useStorageStore()
     const {
         currentFolderId,
@@ -67,20 +92,61 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
         sortOrder,
         mimeFilter,
         page,
+        setPage,
     } = store
     const { t } = useT()
     const queryClient = useQueryClient()
-    const fileInputRef = useRef<HTMLInputElement>(null)
-    const [createFolderOpen, setCreateFolderOpen] = useState(false)
-    const [dragItem, setDragItem] = useState<DriveItem | null>(null)
 
     const sensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+        useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: TOUCH_ACTIVATION_DELAY_MS, tolerance: TOUCH_ACTIVATION_TOLERANCE_PX } }),
     )
     const moveAssetMutation = useMoveAsset(userId)
     const moveFolderMutation = useMoveFolder(userId)
     const updateAssetMutation = useUpdateAsset(userId)
+    const createFolderMutation = useCreateFolder(userId)
+
+    const {
+        data: treeFolders = [],
+        isLoading: isTreeFoldersLoading,
+        isLoadingError: isTreeFoldersError,
+        refetch: refetchTreeFolders,
+    } = useFolderList(userId)
+    const {
+        data: treeAssets,
+        isLoading: isTreeAssetsLoading,
+        isLoadingError: isTreeAssetsError,
+        refetch: refetchTreeAssets,
+    } = useAssetList(userId, { folderId: 'root', page: 1, limit: TREE_ASSET_LIMIT, sort: 'name', order: 'asc' })
+
+    const {
+        data: contentFolders = [],
+        isLoading: isFoldersLoading,
+        isLoadingError: isFoldersError,
+        isFetching: isFoldersFetching,
+        refetch: refetchContentFolders,
+    } = useFolderList(userId, currentFolderId ?? undefined)
+    const {
+        data: contentAssetResult,
+        isLoading: isAssetsLoading,
+        isLoadingError: isAssetsError,
+        isFetching: isAssetsFetching,
+        refetch: refetchContentAssets,
+    } = useAssetList(userId, {
+        folderId: currentFolderId ?? 'root',
+        page,
+        limit: CONTENT_ASSET_LIMIT,
+        sort: sortField,
+        order: sortOrder,
+        ...(mimeFilter ? { mimeType: mimeFilter } : {}),
+    })
+    const { data: folderDetail } = useFolderDetail(userId, currentFolderId)
+    const { data: quota } = useQuota(userId)
+
+    const detailAssetId = detailItem?.kind === 'asset' ? detailItem.data.id : null
+    const isDetailImage = detailItem ? isImageAsset(detailItem) : false
+    const { data: assetDetail } = useAssetDetail(userId, detailAssetId, isDetailImage)
+    const fullImageUrl = detailAssetId !== null && assetDetail?.id === detailAssetId ? assetDetail.url : null
 
     const handleDragStart = (event: DragStartEvent) => {
         const item = event.active.data.current?.item as DriveItem | undefined
@@ -105,26 +171,6 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
         }
     }
 
-    const { data: treeFolders = [] } = useFolderList(userId)
-    const { data: treeAssets } = useAssetList(userId, { folderId: 'root', page: 1, limit: 100, sort: 'name', order: 'asc' })
-
-    const { data: contentFolders = [], isLoading: isFoldersLoading } = useFolderList(userId, currentFolderId ?? undefined)
-    const { data: contentAssetResult, isLoading: isAssetsLoading } = useAssetList(userId, {
-        folderId: currentFolderId ?? 'root',
-        page,
-        limit: 20,
-        sort: sortField,
-        order: sortOrder,
-        ...(mimeFilter ? { mimeType: mimeFilter } : {}),
-    })
-    const { data: folderDetail } = useFolderDetail(userId, currentFolderId)
-    const { data: quota } = useQuota(userId)
-
-    const detailAssetId = detailItem?.kind === 'asset' ? detailItem.data.id : null
-    const isDetailImage = detailItem ? isImageAsset(detailItem) : false
-    const { data: assetDetail } = useAssetDetail(userId, detailAssetId, isDetailImage)
-    const fullImageUrl = detailAssetId !== null && assetDetail?.id === detailAssetId ? assetDetail.url : null
-
     const handleToggleDetailPublic = () => {
         if (!detailItem || detailItem.kind !== 'asset') return
         const asset = detailItem.data
@@ -137,7 +183,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
 
     const isDeleteOpen = deleteTarget !== null && deleteTarget.length > 0
     const deleteCount = deleteTarget?.length ?? 0
-    const deleteName = deleteCount === 1 ? getItemName(deleteTarget![0]) : t.selectedCount(deleteCount)
+    const deleteName = deleteTarget?.length === 1 ? getItemName(deleteTarget[0]) : t.selectedCount(deleteCount)
 
     const handleDeleteConfirm = async () => {
         if (!deleteTarget || deleteTarget.length === 0) return
@@ -173,8 +219,13 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
     const breadcrumb = folderDetail?.breadcrumb ?? []
     const contentAssets = contentAssetResult?.data ?? []
     const pagination = contentAssetResult?.pagination
+    const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1
+    const hasPagination = totalPages > 1 || page > 1
 
+    const isTreeLoading = isTreeFoldersLoading || isTreeAssetsLoading
+    const isTreeError = isTreeFoldersError || isTreeAssetsError
     const isContentLoading = isFoldersLoading || isAssetsLoading
+    const isContentError = isFoldersError || isAssetsError
 
     const items: DriveItem[] = [
         ...contentFolders.map((f) => ({ kind: 'folder' as const, data: f })),
@@ -184,15 +235,17 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
     const allIds = items.map(getItemId)
     const selectedItems = items.filter((item) => selectedIds.has(getItemId(item)))
 
-    const createFolderMutation = useCreateFolder(userId)
-
     const handleNavigateFolder = (folderId: string) => setCurrentFolderId(folderId)
-    const handleNavigateRoot = () => setCurrentFolderId(null)
-    const handleNavigateBreadcrumb = (folderId: string) => setCurrentFolderId(folderId)
 
-    const MAX_CONCURRENT_UPLOADS = 5
-    const uploadQueueRef = useRef<(() => void)[]>([])
-    const activeUploadsRef = useRef(0)
+    const handleTreeRetry = () => {
+        refetchTreeFolders()
+        refetchTreeAssets()
+    }
+
+    const handleContentRetry = () => {
+        refetchContentFolders()
+        refetchContentAssets()
+    }
 
     const processUploadQueue = () => {
         while (activeUploadsRef.current < MAX_CONCURRENT_UPLOADS && uploadQueueRef.current.length > 0) {
@@ -205,13 +258,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
         files.forEach((file) => {
             const validationError = validateBeforeUpload(file)
             if (validationError) {
-                const errorKey =
-                    validationError === 'DRIVE_FILE_TOO_LARGE'
-                        ? t.errorFileTooLarge
-                        : validationError === 'DRIVE_FILE_EMPTY'
-                          ? t.errorFileEmpty
-                          : t.errorBlockedExtension
-                toast.error(errorKey)
+                toast.error(t[UPLOAD_VALIDATION_MESSAGE_KEY[validationError]])
                 return
             }
 
@@ -247,6 +294,12 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
 
     const handleUploadClick = () => fileInputRef.current?.click()
 
+    const handleFileInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(event.target.files ?? [])
+        if (files.length > 0) handleUpload(files)
+        event.target.value = ''
+    }
+
     const handleCreateFolder = (name: string) => {
         createFolderMutation.mutate({ name, parentId: currentFolderId })
     }
@@ -259,6 +312,36 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
     }
     const handleSelectAll = () => selectAll(allIds)
 
+    const renderContentBody = () => {
+        if (isContentError) {
+            return (
+                <LoadErrorAlert
+                    title={t.loadError}
+                    description={t.loadErrorDescription}
+                    retryLabel={t.retry}
+                    loadingLabel={t.loading}
+                    onRetry={handleContentRetry}
+                    isRetrying={isFoldersFetching || isAssetsFetching}
+                />
+            )
+        }
+        if (viewMode === 'list') return <FileList items={items} onNavigateFolder={handleNavigateFolder} isLoading={isContentLoading} />
+        return <FileGrid items={items} onNavigateFolder={handleNavigateFolder} isLoading={isContentLoading} />
+    }
+
+    const treeContent = (
+        <FileTree
+            userId={userId}
+            folders={treeFolders}
+            assets={treeAssets?.data ?? []}
+            quota={quota}
+            isLoading={isTreeLoading}
+            isError={isTreeError}
+            onRetry={handleTreeRetry}
+            onCreateFolder={() => setIsCreateFolderOpen(true)}
+        />
+    )
+
     useKeyboardShortcut([
         { key: 'Delete', handler: handleKeyDelete },
         { key: 'Backspace', handler: handleKeyDelete },
@@ -267,133 +350,86 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
         { key: 'Escape', handler: clearSelection },
     ])
 
-    const treeContent = (
-        <FileTree
-            userId={userId}
-            folders={treeFolders}
-            assets={treeAssets?.data ?? []}
-            quota={quota}
-            onCreateFolder={() => setCreateFolderOpen(true)}
-        />
-    )
-
     return (
-        <TooltipProvider>
-            <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-                <div className='flex h-[calc(100svh-2.25rem)]'>
-                    <aside className='hidden w-64 shrink-0 overflow-hidden border-r md:block'>{treeContent}</aside>
+        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+            <div className={STORAGE_SHELL_CLASS}>
+                <aside
+                    aria-label={t.folders}
+                    className='hidden w-rail shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground md:flex'>
+                    {treeContent}
+                </aside>
 
-                    <Sheet>
-                        <SheetTrigger asChild>
-                            <Button variant='ghost' size='icon' className='fixed bottom-4 left-4 z-40 border bg-background md:hidden'>
-                                <ListIcon className='size-5' />
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent side='left' className='w-72 p-0'>
-                            {treeContent}
-                        </SheetContent>
-                    </Sheet>
-
-                    <div className='flex min-w-0 flex-1 flex-col'>
-                        <div className='flex items-stretch justify-between border-b'>
-                            <Breadcrumb className='flex items-center px-1.5'>
-                                <BreadcrumbList>
-                                    <BreadcrumbItem>
-                                        {breadcrumb.length > 0 ? (
-                                            <BreadcrumbLink className='cursor-pointer text-xs' onClick={handleNavigateRoot}>
-                                                {t.home}
-                                            </BreadcrumbLink>
-                                        ) : (
-                                            <BreadcrumbPage className='text-xs'>{t.home}</BreadcrumbPage>
-                                        )}
-                                    </BreadcrumbItem>
-                                    {breadcrumb.map((crumb, i) => (
-                                        <Fragment key={crumb.id}>
-                                            <BreadcrumbSeparator />
-                                            <BreadcrumbItem>
-                                                {i < breadcrumb.length - 1 ? (
-                                                    <BreadcrumbLink
-                                                        className='cursor-pointer text-xs'
-                                                        onClick={() => handleNavigateBreadcrumb(crumb.id)}>
-                                                        {crumb.name}
-                                                    </BreadcrumbLink>
-                                                ) : (
-                                                    <BreadcrumbPage className='text-xs'>{crumb.name}</BreadcrumbPage>
-                                                )}
-                                            </BreadcrumbItem>
-                                        </Fragment>
-                                    ))}
-                                </BreadcrumbList>
-                            </Breadcrumb>
-                            <div className='flex items-stretch'>
-                                <ActionBar items={items} userId={userId} />
-                                <ViewToggle onUploadClick={handleUploadClick} />
-                            </div>
+                <section aria-label={t.myStorage} className='@container/content flex min-w-0 flex-1 flex-col'>
+                    <div className='flex h-sub-bar shrink-0 items-stretch border-b border-border bg-background'>
+                        <Button
+                            type='button'
+                            variant='ghost'
+                            size='bar-icon'
+                            aria-label={t.openFolderTree}
+                            onClick={() => setIsTreeSheetOpen(true)}
+                            className='border-e border-border md:hidden'>
+                            <TreeStructureIcon aria-hidden='true' />
+                        </Button>
+                        <FolderBreadcrumb breadcrumb={breadcrumb} onNavigate={setCurrentFolderId} className='min-w-0 flex-1' />
+                        <ActionBar items={items} />
+                        <div className={cn('flex shrink-0 items-stretch', selectedIds.size > 0 && 'hidden @2xl/content:flex')}>
+                            <ViewToggle onUploadClick={handleUploadClick} />
                         </div>
-
-                        <DropZone onDrop={handleUpload}>
-                            {viewMode === 'grid' ? (
-                                <FileGrid
-                                    items={items}
-                                    onNavigateFolder={handleNavigateFolder}
-                                    pagination={pagination}
-                                    isLoading={isContentLoading}
-                                />
-                            ) : (
-                                <FileList
-                                    items={items}
-                                    onNavigateFolder={handleNavigateFolder}
-                                    pagination={pagination}
-                                    isLoading={isContentLoading}
-                                />
-                            )}
-                        </DropZone>
                     </div>
+                    <TransferPanel />
+                    <DropZone onDrop={handleUpload} className='min-h-0 flex-1'>
+                        <VirtualScroll mode='container' className='h-full' viewportClassName='h-full'>
+                            {renderContentBody()}
+                        </VirtualScroll>
+                    </DropZone>
+                    {hasPagination && <StoragePagination page={page} totalPages={totalPages} onPageChange={setPage} />}
+                </section>
 
-                    {detailItem && (
-                        <FileDetailPanel
-                            detailItem={detailItem}
-                            fullImageUrl={fullImageUrl}
-                            onClose={() => setDetailItem(null)}
-                            onTogglePublic={handleToggleDetailPublic}
-                        />
-                    )}
-
-                    <ImagePreview />
-                    <DeleteConfirmDialog
-                        open={isDeleteOpen}
-                        name={deleteName}
-                        onConfirm={handleDeleteConfirm}
-                        onCancel={() => setDeleteTarget(null)}
+                {detailItem && (
+                    <FileDetailPanel
+                        detailItem={detailItem}
+                        fullImageUrl={fullImageUrl}
+                        onClose={() => setDetailItem(null)}
+                        onTogglePublic={handleToggleDetailPublic}
                     />
-                    <RenameDialog userId={userId} />
-                    <CreateFolderDialog
-                        open={createFolderOpen}
-                        onOpenChange={setCreateFolderOpen}
-                        onConfirm={handleCreateFolder}
-                        isPending={createFolderMutation.isPending}
-                    />
+                )}
+            </div>
 
-                    <UploadToast />
+            <Sheet open={isTreeSheetOpen} onOpenChange={setIsTreeSheetOpen}>
+                <SheetContent
+                    side='left'
+                    hasCloseButton={false}
+                    aria-describedby={undefined}
+                    className='w-72 bg-sidebar p-0 text-sidebar-foreground md:hidden'>
+                    <SheetHeader className='h-sub-bar shrink-0 flex-row items-center justify-between gap-2 border-sidebar-border py-0 ps-3 pe-0'>
+                        <SheetTitle className='min-w-0 truncate leading-normal'>{t.folders}</SheetTitle>
+                        <SheetClose asChild>
+                            <CloseBarButton label={t.close} className='border-sidebar-border' />
+                        </SheetClose>
+                    </SheetHeader>
+                    {treeContent}
+                </SheetContent>
+            </Sheet>
 
-                    <input
-                        ref={fileInputRef}
-                        type='file'
-                        multiple
-                        className='hidden'
-                        onChange={(e) => {
-                            const files = Array.from(e.target.files ?? [])
-                            if (files.length > 0) handleUpload(files)
-                            e.target.value = ''
-                        }}
-                    />
-                </div>
+            <ImagePreview />
+            <DeleteConfirmDialog open={isDeleteOpen} name={deleteName} onConfirm={handleDeleteConfirm} onCancel={() => setDeleteTarget(null)} />
+            <RenameDialog userId={userId} />
+            <CreateFolderDialog
+                open={isCreateFolderOpen}
+                onOpenChange={setIsCreateFolderOpen}
+                onConfirm={handleCreateFolder}
+                isPending={createFolderMutation.isPending}
+            />
+            <input ref={fileInputRef} type='file' multiple className='hidden' onChange={handleFileInputChange} />
 
-                <DragOverlay>
-                    {dragItem && <div className='border bg-background px-3 py-1.5 text-xs shadow-lg'>{getItemName(dragItem)}</div>}
-                </DragOverlay>
-            </DndContext>
-        </TooltipProvider>
+            <DragOverlay>
+                {dragItem && (
+                    <div className='inline-flex max-w-64 items-center gap-2 border border-border bg-popover px-3 py-1.5 text-xs text-popover-foreground'>
+                        <span className='truncate leading-normal'>{getItemName(dragItem)}</span>
+                    </div>
+                )}
+            </DragOverlay>
+        </DndContext>
     )
 }
 

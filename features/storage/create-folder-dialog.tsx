@@ -1,12 +1,13 @@
 'use client'
 
 import { type FC, useState } from 'react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Spinner } from '@sharpening/shadcn/components/spinner'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shared/ui/dialog'
-import { VisuallyHidden } from 'radix-ui'
-import { Input } from '@shared/ui/input'
-import { Label } from '@shared/ui/label'
+import { CloseBarButton } from '@shared/ui/close-bar-button'
 
 type CreateFolderDialogProps = {
     open: boolean
@@ -26,37 +27,41 @@ const CreateFolderDialog: FC<CreateFolderDialogProps> = ({ open, onOpenChange, o
         onOpenChange(false)
     }
 
+    const handleOpenChange = (isOpen: boolean) => {
+        if (!isOpen) setName('')
+        onOpenChange(isOpen)
+    }
+
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(v) => {
-                if (!v) setName('')
-                onOpenChange(v)
-            }}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{t.newFolderTitle}</DialogTitle>
-                    <VisuallyHidden.Root>
-                        <DialogDescription>{t.folderName}</DialogDescription>
-                    </VisuallyHidden.Root>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent hasCloseButton={false}>
+                <DialogHeader className='h-sub-bar flex-row items-center justify-between gap-2 py-0 ps-4 pe-0'>
+                    <DialogTitle className='min-w-0 truncate'>{t.newFolderTitle}</DialogTitle>
+                    <DialogDescription className='sr-only'>{t.folderName}</DialogDescription>
+                    <DialogClose asChild>
+                        <CloseBarButton label={t.close} />
+                    </DialogClose>
                 </DialogHeader>
-                <div className='flex flex-col gap-2'>
-                    <Label htmlFor='folder-name-input'>{t.folderName}</Label>
-                    <Input
-                        id='folder-name-input'
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-                        placeholder={t.newFolder}
-                        autoFocus
-                    />
+                <div className='p-4'>
+                    <Field>
+                        <FieldLabel htmlFor='folder-name-input'>{t.folderName}</FieldLabel>
+                        <Input
+                            id='folder-name-input'
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                            placeholder={t.newFolder}
+                            autoFocus
+                        />
+                    </Field>
                 </div>
                 <DialogFooter>
-                    <Button variant='outline' onClick={() => onOpenChange(false)}>
+                    <Button variant='ghost' onClick={() => onOpenChange(false)}>
                         {t.cancel}
                     </Button>
                     <Button onClick={handleSubmit} disabled={!name.trim() || isPending}>
-                        {isPending ? '...' : t.save}
+                        {isPending && <Spinner label={t.loading} className='size-3.5 text-current' />}
+                        {t.save}
                     </Button>
                 </DialogFooter>
             </DialogContent>

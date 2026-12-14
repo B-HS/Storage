@@ -1,11 +1,12 @@
 'use client'
 
 import { type FC, useState } from 'react'
+import { Button } from '@sharpening/shadcn/components/button'
+import { DialogFooter } from '@sharpening/shadcn/components/dialog'
+import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
+import { Input } from '@sharpening/shadcn/components/input'
+import { Spinner } from '@sharpening/shadcn/components/spinner'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
-import { DialogFooter } from '@shared/ui/dialog'
-import { Input } from '@shared/ui/input'
-import { Label } from '@shared/ui/label'
 
 type RenameFormProps = {
     initialName: string
@@ -20,22 +21,25 @@ const RenameForm: FC<RenameFormProps> = ({ initialName, onSave, onCancel, isPend
 
     return (
         <>
-            <div className='flex flex-col gap-2'>
-                <Label htmlFor='rename-input'>{t.newName}</Label>
-                <Input
-                    id='rename-input'
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && onSave(name)}
-                    autoFocus
-                />
+            <div className='p-4'>
+                <Field>
+                    <FieldLabel htmlFor='rename-input'>{t.newName}</FieldLabel>
+                    <Input
+                        id='rename-input'
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && onSave(name)}
+                        autoFocus
+                    />
+                </Field>
             </div>
             <DialogFooter>
-                <Button variant='outline' onClick={onCancel}>
+                <Button variant='ghost' onClick={onCancel}>
                     {t.cancel}
                 </Button>
                 <Button onClick={() => onSave(name)} disabled={!name.trim() || isPending}>
-                    {isPending ? '...' : t.save}
+                    {isPending && <Spinner label={t.loading} className='size-3.5 text-current' />}
+                    {t.save}
                 </Button>
             </DialogFooter>
         </>

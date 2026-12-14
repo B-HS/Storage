@@ -1,34 +1,41 @@
 'use client'
 
 import { GlobeIcon } from '@phosphor-icons/react'
-import type { Locale } from '@shared/i18n/type'
-import { SUPPORTED_LOCALES } from '@shared/i18n'
+import type { FC } from 'react'
+import { Button } from '@sharpening/shadcn/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+} from '@sharpening/shadcn/components/dropdown-menu'
+import { LOCALE_HTML_LANG, LOCALE_LABELS } from '@shared/constant/locale'
+import { SUPPORTED_LOCALES, isValidLocale } from '@shared/i18n'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/ui/dropdown-menu'
 
-const LOCALE_LABELS: Record<Locale, string> = {
-    ko: '한국어',
-    en: 'English',
-    jp: '日本語',
+type LocaleDropdownProps = {
+    className?: string
 }
 
-const LocaleDropdown = () => {
-    const { locale, setLocale } = useT()
+const LocaleDropdown: FC<LocaleDropdownProps> = ({ className }) => {
+    const { t, locale, setLocale } = useT()
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant='ghost' size='icon-xs'>
-                    <GlobeIcon className='size-4' />
+                <Button type='button' variant='ghost' size='bar-icon' aria-label={t.language} className={className}>
+                    <GlobeIcon aria-hidden='true' />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
-                {SUPPORTED_LOCALES.map((l) => (
-                    <DropdownMenuItem key={l} onClick={() => setLocale(l)} className={locale === l ? 'bg-muted' : ''}>
-                        {LOCALE_LABELS[l]}
-                    </DropdownMenuItem>
-                ))}
+                <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isValidLocale(value) && setLocale(value)}>
+                    {SUPPORTED_LOCALES.map((option) => (
+                        <DropdownMenuRadioItem key={option} value={option} lang={LOCALE_HTML_LANG[option]}>
+                            {LOCALE_LABELS[option]}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
             </DropdownMenuContent>
         </DropdownMenu>
     )

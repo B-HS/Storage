@@ -1,6 +1,6 @@
 'use client'
 
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 import {
     ArrowsDownUpIcon,
     FunnelIcon,
@@ -12,25 +12,36 @@ import {
     SquaresFourIcon,
     UploadSimpleIcon,
 } from '@phosphor-icons/react'
-
-import type { DriveSortField } from '@entities/drive/type'
+import { Button } from '@sharpening/shadcn/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@sharpening/shadcn/components/dropdown-menu'
+import { ToggleGroup, ToggleGroupItem } from '@sharpening/shadcn/components/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
 import { useT } from '@shared/provider/i18n-provider'
-import { Button } from '@shared/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/ui/dropdown-menu'
-import { Separator } from '@shared/ui/separator'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/ui/tooltip'
 import { useStorageStore, type ZoomLevel } from '@shared/store/storage-store'
+import { cn } from '@shared/util/utils'
 
 type ViewToggleProps = {
-    onUploadClick?: () => void
+    onUploadClick: () => void
 }
 
+const BAR_CELL_CLASS = 'border-s border-border'
+const MIN_ZOOM_LEVEL = 1
+const MAX_ZOOM_LEVEL = 5
+const MIME_FILTER_ALL_VALUE = 'all'
+
 const MIME_FILTERS = [
-    { key: null, labelKey: 'filterAll' as const },
-    { key: 'image/', labelKey: 'filterImages' as const },
-    { key: 'application/', labelKey: 'filterDocuments' as const },
-    { key: 'video/', labelKey: 'filterVideo' as const },
-    { key: 'audio/', labelKey: 'filterAudio' as const },
+    { value: MIME_FILTER_ALL_VALUE, labelKey: 'filterAll' },
+    { value: 'image/', labelKey: 'filterImages' },
+    { value: 'application/', labelKey: 'filterDocuments' },
+    { value: 'video/', labelKey: 'filterVideo' },
+    { value: 'audio/', labelKey: 'filterAudio' },
 ] as const
 
 const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
@@ -38,8 +49,10 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
         useStorageStore()
     const { t } = useT()
 
-    const isMinZoom = zoomLevel <= 1
-    const isMaxZoom = zoomLevel >= 5
+    const isMinZoom = zoomLevel <= MIN_ZOOM_LEVEL
+    const isMaxZoom = zoomLevel >= MAX_ZOOM_LEVEL
+    const activeFilter = MIME_FILTERS.find((filter) => filter.value === mimeFilter)
+    const filterLabel = activeFilter ? `${t.filter}: ${t[activeFilter.labelKey]}` : t.filter
 
     const handleZoomIn = () => {
         if (!isMaxZoom) setZoomLevel((zoomLevel + 1) as ZoomLevel)
@@ -48,93 +61,108 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
         if (!isMinZoom) setZoomLevel((zoomLevel - 1) as ZoomLevel)
     }
 
-    const sortLabels: Record<DriveSortField, string> = { name: t.sortByName, created: t.sortByDate, size: t.sortBySize }
+    const renderBarAction = (label: string, icon: ReactNode, onClick: () => void, isDisabled: boolean) => (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type='button'
+                    variant='ghost'
+                    size='bar-icon'
+                    aria-label={label}
+                    onClick={onClick}
+                    disabled={isDisabled}
+                    className={BAR_CELL_CLASS}>
+                    {icon}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    )
 
     return (
-        <div className='flex items-stretch'>
-            <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size='icon-xs' onClick={() => setViewMode('grid')}>
-                <SquaresFourIcon className='size-4' />
-            </Button>
-            <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size='icon-xs' onClick={() => setViewMode('list')}>
-                <ListIcon className='size-4' />
-            </Button>
+        <>
+            <ToggleGroup
+                type='single'
+                variant='flush'
+                value={viewMode}
+                onValueChange={(value) => (value === 'grid' || value === 'list') && setViewMode(value)}>
+                <ToggleGroupItem value='grid' aria-label={t.gridView}>
+                    <SquaresFourIcon aria-hidden='true' />
+                </ToggleGroupItem>
+                <ToggleGroupItem value='list' aria-label={t.listView}>
+                    <ListIcon aria-hidden='true' />
+                </ToggleGroupItem>
+            </ToggleGroup>
 
             {viewMode === 'grid' && (
                 <>
-                    <Separator orientation='vertical' />
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button variant='ghost' size='icon-xs' onClick={handleZoomOut} disabled={isMinZoom}>
-                                <MagnifyingGlassMinusIcon className='size-4' />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t.zoomOut}</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button variant='ghost' size='icon-xs' onClick={handleZoomIn} disabled={isMaxZoom}>
-                                <MagnifyingGlassPlusIcon className='size-4' />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>{t.zoomIn}</TooltipContent>
-                    </Tooltip>
+                    {renderBarAction(t.zoomOut, <MagnifyingGlassMinusIcon aria-hidden='true' />, handleZoomOut, isMinZoom)}
+                    {renderBarAction(t.zoomIn, <MagnifyingGlassPlusIcon aria-hidden='true' />, handleZoomIn, isMaxZoom)}
                 </>
             )}
 
-            <Separator orientation='vertical' />
-
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant='ghost' size='icon-xs'>
-                        <ArrowsDownUpIcon className='size-4' />
+                    <Button type='button' variant='ghost' size='bar-icon' aria-label={t.sort} className={BAR_CELL_CLASS}>
+                        <ArrowsDownUpIcon aria-hidden='true' />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
-                    {(['name', 'created', 'size'] as DriveSortField[]).map((field) => (
-                        <DropdownMenuItem key={field} onClick={() => setSortField(field)} className={sortField === field ? 'bg-muted' : ''}>
-                            {sortLabels[field]}
-                        </DropdownMenuItem>
-                    ))}
+                    <DropdownMenuRadioGroup
+                        value={sortField}
+                        onValueChange={(value) => (value === 'name' || value === 'created' || value === 'size') && setSortField(value)}>
+                        <DropdownMenuRadioItem value='name'>{t.sortByName}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value='created'>{t.sortByDate}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value='size'>{t.sortBySize}</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setSortOrder('asc')} className={sortOrder === 'asc' ? 'bg-muted' : ''}>
-                        <SortAscendingIcon className='mr-2 size-4' />
-                        {t.ascending}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSortOrder('desc')} className={sortOrder === 'desc' ? 'bg-muted' : ''}>
-                        <SortDescendingIcon className='mr-2 size-4' />
-                        {t.descending}
-                    </DropdownMenuItem>
+                    <DropdownMenuRadioGroup value={sortOrder} onValueChange={(value) => (value === 'asc' || value === 'desc') && setSortOrder(value)}>
+                        <DropdownMenuRadioItem value='asc'>
+                            <SortAscendingIcon aria-hidden='true' className='size-3.5' />
+                            {t.ascending}
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value='desc'>
+                            <SortDescendingIcon aria-hidden='true' className='size-3.5' />
+                            {t.descending}
+                        </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
 
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant={mimeFilter ? 'secondary' : 'ghost'} size='icon-xs'>
-                        <FunnelIcon className='size-4' />
+                    <Button
+                        type='button'
+                        variant='ghost'
+                        size='bar-icon'
+                        aria-label={filterLabel}
+                        className={cn(BAR_CELL_CLASS, activeFilter && 'bg-muted')}>
+                        <FunnelIcon aria-hidden='true' weight={activeFilter ? 'fill' : 'regular'} />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
-                    {MIME_FILTERS.map((filter) => (
-                        <DropdownMenuItem
-                            key={filter.labelKey}
-                            onClick={() => setMimeFilter(filter.key)}
-                            className={mimeFilter === filter.key ? 'bg-muted' : ''}>
-                            {t[filter.labelKey]}
-                        </DropdownMenuItem>
-                    ))}
+                    <DropdownMenuRadioGroup
+                        value={mimeFilter ?? MIME_FILTER_ALL_VALUE}
+                        onValueChange={(value) => setMimeFilter(value === MIME_FILTER_ALL_VALUE ? null : value)}>
+                        {MIME_FILTERS.map((filter) => (
+                            <DropdownMenuRadioItem key={filter.value} value={filter.value}>
+                                {t[filter.labelKey]}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            <Separator orientation='vertical' />
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <Button variant='ghost' size='icon-xs' onClick={onUploadClick}>
-                        <UploadSimpleIcon className='size-4' />
+                    <Button type='button' variant='ghost' size='bar' aria-label={t.upload} onClick={onUploadClick} className={BAR_CELL_CLASS}>
+                        <UploadSimpleIcon aria-hidden='true' />
+                        <span className='hidden @3xl/content:inline'>{t.upload}</span>
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent>{t.upload}</TooltipContent>
             </Tooltip>
-        </div>
+        </>
     )
 }
 

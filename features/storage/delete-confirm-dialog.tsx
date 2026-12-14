@@ -11,7 +11,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@shared/ui/alert-dialog'
+} from '@sharpening/shadcn/components/alert-dialog'
 
 type DeleteConfirmDialogProps = {
     open: boolean
