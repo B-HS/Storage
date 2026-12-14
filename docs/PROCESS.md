@@ -11,9 +11,11 @@
 - [x] 0. 기준선: tsc 통과 · test 102 pass · build 성공, tarball 해시가 mail 사본과 같음
 - [x] 1. 조사 · 설계(Workflow A): 기능 목록(F-001 ~ F-164) · 컴포넌트 대응 · 설치 계획 · 화면 배치안(1,602줄) · 배치안 검증, 화면 확인 도구와 재디자인 전 화면 캡처 81장
 - [x] 2. 세부 결정 기록(`docs/memory/sharpening-redesign/decisions.md`): Q-1 ~ Q-13, V-1 ~ V-5, E-1 ~ E-12
-- [ ] 3. 기반(Workflow B): tarball 벤더링 · 의존성 → 테마 · 글꼴 · 전역 프로바이더 → 공용 조각 · 문구 키
-- [ ] 4. 화면 재구성(Workflow C): 헤더 · 스토리지 워크벤치 · 랜딩 · 로그인 · 마이페이지 · 오류 화면
+- [x] 3. 기반(Workflow B): tarball 벤더링 · 의존성(`b2319d0`) → 문구 키 32개(`65ed535`) → 테마 · 글꼴 · 전역 프로바이더(`6fbb6d7`) → 공용 조각(`f6f9005`) → 공개 전환 문구 수정(`2b8ed83`). tsc 통과 · test 102 pass · build 성공, 깨끗한 사본 `bun install --frozen-lockfile` 통과
+- [x] 4. 화면 재구성(Workflow C): 묶음 A ~ G(헤더 · 워크벤치 골격 · 폴더 트리 · 내용 · 상세와 오버레이 · 랜딩 · 로그인 · 마이페이지 · 404 · 오류) 병렬 구현과 통합. tsc 통과 · eslint 0 · test 102 pass · build 성공, 금지 패턴 0건, F-001 ~ F-164 코드 대조
 - [ ] 5. 정리(옛 `shared/ui` · 미사용 의존성)와 규칙 · 기능 보존 리뷰, 지적 반영(Workflow D)
+    - [x] 정리: 옛 `shared/ui` 17개 · `components.json` 삭제, `tw-animate-css` · `shadcn` · `@radix-ui/react-scroll-area` · `framer-motion` 제거, `globals.css` 정리본
+    - [ ] 리뷰와 지적 반영
 - [ ] 6. 화면 확인(380 ~ 1920px, 다크 · 라이트)과 지적 반영(Workflow E)
 - [ ] 7. 최종 검증(tsc · test · build)과 문서 정리(history · quality-assurance · utils)
 - [ ] 8. `vercel` 로 fast-forward 병합 · push, 배포 확인
@@ -57,3 +59,5 @@
 - 2026-12-14: 작업 5(Sharpening 재디자인) 시작. 기준선 tsc 통과 · test 102 pass · build 성공. 합의 문서와 체크리스트 작성.
 - 2026-12-14: 사용자 추가 지시 "다 끝나면 merge 까지". 작업 브랜치 `feat/sharpening-redesign` 을 `e7eadb4` 에서 만들고 체크리스트에 8번(병합)을 더함.
 - 2026-12-15: Workflow A 완료(에이전트 6개). 조사 문서 4개와 결정 문서 작성. 화면 확인 도구는 저장소 밖 작업 폴더에 있고 마지막 단계에서 `docs/utils` 로 옮긴다. `next dev` 가 만든 `AGENTS.md` 는 커밋하지 않는다.
+- 2026-12-15: Workflow B 완료(에이전트 3개). 1280px 다크 · 라이트 스모크에서 콘솔 오류 0건, 토스트 3종 표시 확인. Workflow C(묶음 A ~ G 병렬 → 통합 → 정리) 시작.
+- 2026-12-15: Workflow C 완료(에이전트 9개). 메인 세션이 1280 · 380px 다크 · 라이트 화면 6장을 직접 열어 그려지는 것을 확인(콘솔 오류 0건). 화면 구현과 정리를 나눠 커밋.
