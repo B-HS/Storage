@@ -135,4 +135,37 @@ export type TranslationKeys = {
     nextPage: string
 
     moveSuccess: string
+
+    goToTop: string
+    close: string
+    loading: string
+    retry: string
+    loadError: string
+    loadErrorDescription: string
+    errorPageTitle: string
+    notFoundTitle: string
+    goHome: string
+    language: string
+    accountMenu: string
+    theme: string
+    themeLight: string
+    themeDark: string
+    themeSystem: string
+    themeCycleLabel: (current: string, next: string) => string
+    folders: string
+    openFolderTree: string
+    breadcrumbLabel: string
+    gridView: string
+    listView: string
+    sort: string
+    filter: string
+    storageUsage: string
+    pagination: string
+    selectItem: (name: string) => string
+    uploadingStatus: string
+    uploadFailedStatus: string
+    uploadPending: string
+    clearCompleted: string
+    removeUploadItem: (name: string) => string
+    visibilityUpdated: string
 }
