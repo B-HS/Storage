@@ -3,7 +3,7 @@
 > 베이스 룰: `~/.claude/convention/*`. 합의: [docs/acknowledge/2026-07-10-hub-sync-decisions.md](./acknowledge/2026-07-10-hub-sync-decisions.md)
 > 런타임 bun. 커밋: 영어 명령형 평문(하이픈 불릿 본문), 브랜치 vercel.
 
-## 작업 5 — Sharpening 재디자인 (2026-12-14, 진행 중)
+## 작업 5 — Sharpening 재디자인 (2026-12-14 ~ 2026-12-15)
 
 > 합의: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md). 조사 · 설계: [docs/memory/sharpening-redesign/](./memory/sharpening-redesign/).
 > 진행 방식: 메인 세션은 조율 · 결정 · 검증 · 커밋, 조사와 구현은 Workflow(opus · sonnet). 작업 브랜치 `feat/sharpening-redesign` 에 Conventional Commits + 영어 설명으로 커밋 · push 하고, 전부 끝나면 `vercel` 로 병합한다.
@@ -13,11 +13,12 @@
 - [x] 2. 세부 결정 기록(`docs/memory/sharpening-redesign/decisions.md`): Q-1 ~ Q-13, V-1 ~ V-5, E-1 ~ E-12
 - [x] 3. 기반(Workflow B): tarball 벤더링 · 의존성(`b2319d0`) → 문구 키 32개(`65ed535`) → 테마 · 글꼴 · 전역 프로바이더(`6fbb6d7`) → 공용 조각(`f6f9005`) → 공개 전환 문구 수정(`2b8ed83`). tsc 통과 · test 102 pass · build 성공, 깨끗한 사본 `bun install --frozen-lockfile` 통과
 - [x] 4. 화면 재구성(Workflow C): 묶음 A ~ G(헤더 · 워크벤치 골격 · 폴더 트리 · 내용 · 상세와 오버레이 · 랜딩 · 로그인 · 마이페이지 · 404 · 오류) 병렬 구현과 통합. tsc 통과 · eslint 0 · test 102 pass · build 성공, 금지 패턴 0건, F-001 ~ F-164 코드 대조
-- [ ] 5. 정리(옛 `shared/ui` · 미사용 의존성)와 규칙 · 기능 보존 리뷰, 지적 반영(Workflow D)
-    - [x] 정리: 옛 `shared/ui` 17개 · `components.json` 삭제, `tw-animate-css` · `shadcn` · `@radix-ui/react-scroll-area` · `framer-motion` 제거, `globals.css` 정리본
-    - [ ] 리뷰와 지적 반영: Workflow D1(화면 측정 매트릭스 · 기능 동작 점검 · 코드 리뷰 4종 · 스크린샷 판독 3종 → 반박 검증) 을 2026-12-15 00:55 에 시작했으나 사용량 한도로 결과 없이 중단됨. 사용자 지시로 2026-12-15 19:00 부터 다시 시작한다. 다시 시작할 때는 서버를 먼저 띄우고(`start-servers.sh`) 같은 스크립트를 처음부터 돌린다
-- [ ] 6. 화면 확인(380 ~ 1920px, 다크 · 라이트)과 지적 반영(Workflow E)
-- [ ] 7. 최종 검증(tsc · test · build)과 문서 정리(history · quality-assurance · utils)
+- [x] 5. 정리와 리뷰, 지적 반영
+    - [x] 정리: 옛 `shared/ui` 17개 · `components.json` 삭제, `tw-animate-css` · `shadcn` · `@radix-ui/react-scroll-area` · `framer-motion` 제거, `globals.css` 정리본(`7f4290d`)
+    - [x] 리뷰(Workflow D1): 지적 111건 → 수정 36건 · 후속 후보 28건 · 기각 6건
+    - [x] 지적 반영(Workflow D2): 36건 모두 반영(`2507438`)
+- [x] 6. 화면 확인: 32개 화면 × 380 ~ 1920px × 다크 · 라이트 306조합 FAIL 0, 굵은 포인터 120조합 FAIL 0, 2560 · 3840px 10조합 FAIL 0, 기능 동작 점검 127회 중 120 PASS(남은 7회는 기존 문제 2종)
+- [x] 7. 최종 검증(tsc 통과 · eslint 0 · test 108 pass · build 성공 · 깨끗한 사본 고정 설치 통과)과 문서 정리(`docs/history/2026-12-15-sharpening-redesign.md`, `docs/quality-assurance/2026-12-15-sharpening-redesign.md`, `docs/utils/sharpening-visual-qa` 갱신, `decisions.md` R-1 ~ R-11)
 - [ ] 8. `vercel` 로 fast-forward 병합 · push, 배포 확인
 
 ## 작업 1 — 의존성 최신화 · 기준선 green 화 (Phase 1)
@@ -62,3 +63,4 @@
 - 2026-12-15: Workflow B 완료(에이전트 3개). 1280px 다크 · 라이트 스모크에서 콘솔 오류 0건, 토스트 3종 표시 확인. Workflow C(묶음 A ~ G 병렬 → 통합 → 정리) 시작.
 - 2026-12-15: Workflow C 완료(에이전트 9개). 메인 세션이 1280 · 380px 다크 · 라이트 화면 6장을 직접 열어 그려지는 것을 확인(콘솔 오류 0건). 화면 구현과 정리를 나눠 커밋.
 - 2026-12-15 10:00: 사용자 지시 "시작은 오후 7시부터, 지금까지 한 것은 작업 브랜치에 커밋만". 한도 해제로 스스로 다시 돌던 Workflow D1 을 멈추고 개발 서버 · 모의 API 를 끝냄. 화면 확인 도구를 `docs/utils/sharpening-visual-qa` 에 보관(재디자인 전 선택자 기준). 구현 커밋은 `be1dd99` 까지 모두 작업 브랜치에 push 돼 있음. 남은 일: 5단계 리뷰 · 지적 반영 → 6단계 화면 확인 → 7단계 최종 검증 · 문서 정리 → 8단계 `vercel` 병합.
+- 2026-12-15 18:54: 사용자 지시 "지금 재개". Workflow D1(리뷰 10개)을 처음부터 다시 돌리고 D2(수정 5개)로 지적 36건을 반영. 메인 세션이 tsc · eslint · test · build 와 수정 뒤 화면을 직접 확인.

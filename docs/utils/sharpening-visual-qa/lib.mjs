@@ -20,13 +20,51 @@ export const VIEWPORTS = {
     1024: { width: 1024, height: 768 },
     1280: { width: 1280, height: 800 },
     1920: { width: 1920, height: 1080 },
+    2560: { width: 2560, height: 1440 },
+    3840: { width: 3840, height: 2160 },
 }
-export const WIDTHS = Object.keys(VIEWPORTS).map(Number)
+export const WIDTHS = [380, 768, 1024, 1280, 1920]
 export const THEMES = ['dark', 'light']
 export const MOBILE_HEADER_MAX_WIDTH = 767
 export const expectedHeaderHeight = (width) => (width <= MOBILE_HEADER_MAX_WIDTH ? 40 : 44)
+export const SUB_BAR_HEIGHT = 40
+export const RAIL_WIDTH = 256
+export const CONTEXT_PANEL_WIDTH = 320
+export const MAX_FONT_WEIGHT = 600
 export const TOUCH_MIN = 44
 export const SMALL_CONTROL_MAX = 28
+/** VirtualScroll thumbs stay visible hideDelayMs (1200ms default) after hover / scroll; wait that out after parking the pointer. */
+export const PARK_POINTER_SETTLE_MS = 1500
+
+/** Expected corner radius per data-slot (Sharpening RULES 1 / showcase e2e/support/radius.ts RADIUS_TOKEN_BY_SLOT, micro mode). */
+export const RADIUS_POLICY = {
+    control: 2,
+    thumb: 1,
+    structure: 0,
+    controlSlots: ['button', 'badge', 'input', 'textarea', 'checkbox', 'radio-group-item', 'switch', 'kbd', 'alert', 'avatar', 'bubble', 'attachment', 'input-group', 'toggle-group', 'popover-trigger', 'tooltip-content', 'toggle', 'dropdown-menu-item', 'dropdown-menu-checkbox-item', 'dropdown-menu-radio-item', 'context-menu-item', 'menubar-item', 'select-item', 'select-trigger', 'native-select', 'radio-group-indicator', 'dialog-close', 'sheet-close', 'drawer-close'],
+    thumbSlots: ['switch-thumb', 'slider-thumb', 'virtual-scroll-thumb-x', 'virtual-scroll-thumb-y'],
+    barSizes: ['bar', 'bar-sm', 'bar-icon'],
+    barVariant: 'flush',
+}
+
+/** Surfaces allowed to own an elevation shadow (RULES 4: floating surfaces + floating scroll button). Toasts are not in the list. */
+export const SHADOW_OWNER_SELECTOR = [
+    'dialog-content',
+    'alert-dialog-content',
+    'sheet-content',
+    'drawer-content',
+    'popover-content',
+    'hover-card-content',
+    'dropdown-menu-content',
+    'context-menu-content',
+    'menubar-content',
+    'select-content',
+    'navigation-menu-content',
+    'tooltip-content',
+]
+    .map((slot) => `[data-slot=${slot}]`)
+    .join(',')
+export const FLOATING_SCROLL_BUTTON_SELECTOR = '[data-slot=go-to-top]'
 
 export const OVERLAY_SELECTOR = [
     '[data-radix-popper-content-wrapper]',
@@ -141,6 +179,7 @@ const IGNORED_CONSOLE = [
     /\[HMR\]/,
     /\[Fast Refresh\]/,
     /Service Worker registration blocked by Playwright/,
+    /Failed to execute 'measure' on 'Performance': .* cannot have a negative time stamp/,
 ]
 
 /** Collects console errors/warnings and page errors. allowStatus: HTTP statuses expected by the screen (e.g. [404]). */
@@ -154,7 +193,10 @@ export const attachConsole = (page, { allowStatus = [] } = {}) => {
         if (allowStatus.some((status) => text.includes(`status of ${status}`))) return
         messages.push({ type, text: text.slice(0, 500), location: message.location()?.url?.slice(0, 120) ?? '' })
     })
-    page.on('pageerror', (error) => messages.push({ type: 'pageerror', text: String(error).slice(0, 500), location: '' }))
+    page.on('pageerror', (error) => {
+        if (IGNORED_CONSOLE.some((pattern) => pattern.test(String(error)))) return
+        messages.push({ type: 'pageerror', text: String(error).slice(0, 500), location: '' })
+    })
     return messages
 }
 export const consoleErrors = (messages) => messages.filter((message) => message.type !== 'warning')
@@ -197,17 +239,28 @@ export const scrollToTop = async (page) => {
     await page.waitForTimeout(1300)
 }
 
-/** Moves the mouse to the bottom-left corner so the last click target does not keep a hover background in the screenshot. */
+/**
+ * Moves the mouse to the empty middle of the main header (top edge, horizontal center) so the last click target does not keep a
+ * hover background and no panel's VirtualScroll thumb is shown by hover. (Bottom-left would hover the tree aside after the redesign.)
+ */
 export const parkPointer = async (page) => {
     const viewport = page.viewportSize()
     if (!viewport) return
-    await page.mouse.move(1, viewport.height - 1).catch(() => {})
-    await page.waitForTimeout(200)
+    await page.mouse.move(Math.round(viewport.width / 2), 1).catch(() => {})
+    await page.waitForTimeout(PARK_POINTER_SETTLE_MS)
 }
+
+/** Waits (up to `timeout`) until no VirtualScroll track is shown (`data-visible='true'`), so thumbs that a scroll or resize revealed do not end up in the capture. */
+export const waitScrollTracksHidden = (page, timeout = 3000) =>
+    page
+        .waitForFunction(() => !document.querySelector('[data-slot^=virtual-scroll-track][data-visible=true]'), undefined, { timeout })
+        .then(() => true)
+        .catch(() => false)
 
 /** Opens a catalog screen (see screens.mjs) in a fresh page: navigates, waits, runs prepare, parks the pointer, scrolls back to the top. Returns { response, isReady, prepareError }. */
 export const openScreen = async (page, screen) => {
     const waitUntil = screen.waitUntil ?? 'domcontentloaded'
+    if (screen.setup) await screen.setup(page.context())
     const response = await page.goto(`${BASE}${screen.path}`, { waitUntil, timeout: 120000 })
     const isReady = await waitForApp(page, {
         ready: screen.ready,
@@ -219,7 +272,7 @@ export const openScreen = async (page, screen) => {
     let prepareError = null
     if (screen.prepare) {
         try {
-            await screen.prepare(page)
+            await screen.prepare(page, page.context())
             await settle(page, screen.afterPrepareMs ?? 250, screen.networkTimeout ?? 5000)
         } catch (error) {
             prepareError = String(error).split('\n')[0].slice(0, 300)
@@ -227,6 +280,7 @@ export const openScreen = async (page, screen) => {
     }
     if (screen.keepPointer !== true) await parkPointer(page)
     if (screen.keepScroll !== true) await scrollToTop(page)
+    await waitScrollTracksHidden(page)
     return { response, isReady, prepareError }
 }
 
@@ -234,6 +288,7 @@ export const contextOptionsFor = (screen, { width, theme, coarse = false, extraC
     width,
     theme,
     coarse,
+    locale: screen.locale ?? 'ko',
     session: screen.session === undefined ? 'user' : screen.session,
     cookies: { ...(screen.cookies ?? {}), ...extraCookies },
     storage: screen.storage ?? {},
@@ -253,13 +308,13 @@ export const rectOf = async (page, selector) =>
         return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom } : null
     }, selector)
 
-/** Bottom y of every first-row bar right under the main header (Sharpening `h-sub-bar` / sidebar header). Empty before the redesign. */
+/** Bottom y of every first-row bar right under the main header (`h-sub-bar`). measure() reports the same in `lines.bars`; kept for ad-hoc scripts. */
 export const topBars = async (page) =>
     page.evaluate((overlaySelector) => {
         const header = document.querySelector("header[data-sticky-chrome='header']") ?? document.querySelector('header')
         if (!header) return { headerBottom: null, bars: [] }
         const headerBottom = header.getBoundingClientRect().bottom
-        const bars = [...document.querySelectorAll('.h-sub-bar, [data-slot=sidebar-header]')]
+        const bars = [...document.querySelectorAll('.h-sub-bar')]
             .filter((element) => !element.closest(overlaySelector))
             .map((element) => ({ element, rect: element.getBoundingClientRect(), style: getComputedStyle(element) }))
             .filter(({ rect, style }) => rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && rect.top >= headerBottom - 4 && rect.top <= headerBottom + 12)
@@ -275,10 +330,14 @@ export const topBars = async (page) =>
         return { headerBottom, bars }
     }, OVERLAY_SELECTOR)
 
-/** In-page layout audit: overflow, radius, weight, shadow, double borders, row heights, surface brightness, header and document scroll. */
+/**
+ * In-page layout audit: overflow, radius (per slot policy), weight, elevation shadows, ring lines, double borders,
+ * 11-4 line alignment (/storage y = header + sub bar, x = 256 rail line, rail border), scroll viewports, row heights,
+ * surface brightness, unnamed controls, header and document scroll.
+ */
 export const measure = async (page) =>
     page.evaluate(
-        ({ overlaySelector, devSelector }) => {
+        ({ overlaySelector, devSelector, radiusPolicy, shadowOwnerSelector, floatingScrollSelector, maxWeight, subBarHeight }) => {
             const describe = (element) => {
                 const slot = element.getAttribute('data-slot')
                 const label = element.getAttribute('aria-label')
@@ -327,6 +386,32 @@ export const measure = async (page) =>
                 const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data
                 return { lum: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, alpha: a / 255 }
             }
+            const controlSlots = new Set(radiusPolicy.controlSlots)
+            const thumbSlots = new Set(radiusPolicy.thumbSlots)
+            const NATIVE_CONTROL = 'button,input,select,textarea,[role=checkbox],[role=switch],[role=radio],[data-sonner-toast]'
+            const expectedRadiusOf = (element) => {
+                const slot = element.getAttribute('data-slot') ?? ''
+                if (thumbSlots.has(slot)) return { kind: 'thumb', max: radiusPolicy.thumb }
+                if (radiusPolicy.barSizes.includes(element.getAttribute('data-size') ?? '') || element.getAttribute('data-variant') === radiusPolicy.barVariant)
+                    return { kind: 'bar-cell', max: radiusPolicy.structure }
+                if (controlSlots.has(slot) || element.matches(NATIVE_CONTROL)) return { kind: 'control', max: radiusPolicy.control }
+                if (element.closest('[data-sonner-toast]') && element.matches('button,a')) return { kind: 'control', max: radiusPolicy.control }
+                return { kind: 'structure', max: radiusPolicy.structure }
+            }
+            const SHADOW_PART = /(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+(-?[\d.]+)px)?/
+            const shadowParts = (value) =>
+                value
+                    .split(/,(?![^(]*\))/)
+                    .map((part) => part.trim())
+                    .filter((part) => part && part !== 'none' && !/^(rgba\(0, 0, 0, 0\)|oklab\([^)]*\/ 0\)|oklch\([^)]*\/ 0\)|transparent) /.test(part))
+                    .map((part) => {
+                        const match = part.match(SHADOW_PART)
+                        if (!match) return { part, isElevation: true, spread: 0 }
+                        const [, x, y, blur, spread = '0'] = match
+                        const isElevation = Number(x) !== 0 || Number(y) !== 0 || Number(blur) !== 0
+                        return { part, isElevation, spread: Number(spread), inset: /inset/.test(part) }
+                    })
+                    .filter((item) => item.isElevation || item.spread !== 0)
 
             const root = document.documentElement
             const theme = root.dataset.theme ?? null
@@ -341,12 +426,18 @@ export const measure = async (page) =>
                 bodyFontSize: getComputedStyle(document.body).fontSize,
                 bodyBackground: getComputedStyle(document.body).backgroundColor,
                 header: null,
+                lines: null,
                 panelOverflow: [],
+                scrollersX: [],
+                scrollViewports: [],
                 radius: [],
-                overlayRadius: [],
                 weight: [],
                 shadow: [],
+                shadowAllowed: [],
+                rings: [],
+                ringThick: [],
                 doubleBorders: [],
+                scrollCoincidentBorders: [],
                 rowHeights: [],
                 innerOverflow: [],
                 brightInDark: [],
@@ -364,6 +455,40 @@ export const measure = async (page) =>
                 result.header = { marked: !!stickyHeader, height: rect.height, innerHeight: inner?.height ?? null, top: rect.top, position: style.position, borderBottom: style.borderBottomWidth }
             }
 
+            const visibleRect = (element) => {
+                if (!element) return null
+                const rect = element.getBoundingClientRect()
+                const style = getComputedStyle(element)
+                if (rect.width === 0 || rect.height === 0 || style.display === 'none' || style.visibility === 'hidden') return null
+                return { rect, style }
+            }
+            if (header) {
+                const headerBottom = header.getBoundingClientRect().bottom
+                const brand = visibleRect(header.querySelector(':scope > a'))
+                const tree = visibleRect(document.querySelector('main aside[aria-label]:not([aria-labelledby])'))
+                const rail = visibleRect(document.querySelector('main aside[aria-labelledby]'))
+                const bars = [...document.querySelectorAll('.h-sub-bar')]
+                    .filter((element) => !element.closest(overlaySelector))
+                    .map((element) => ({ element, found: visibleRect(element) }))
+                    .filter(({ found }) => found && found.rect.top >= headerBottom - 4 && found.rect.top <= headerBottom + 12)
+                    .map(({ element, found }) => ({
+                        label: (element.closest('aside,section,nav')?.getAttribute('aria-label') ?? element.closest('aside,section,nav')?.tagName.toLowerCase() ?? '?') + (element.closest('aside[aria-labelledby]') ? '(detail)' : ''),
+                        top: found.rect.top,
+                        bottom: found.rect.bottom,
+                        height: found.rect.height,
+                        borderBottom: parseFloat(found.style.borderBottomWidth),
+                    }))
+                result.lines = {
+                    headerBottom,
+                    expectedBarBottom: headerBottom + subBarHeight,
+                    viewportWidth: root.clientWidth,
+                    brand: brand ? { right: brand.rect.right, borderEnd: parseFloat(brand.style.borderRightWidth) } : null,
+                    tree: tree ? { right: tree.rect.right, borderEnd: parseFloat(tree.style.borderRightWidth) } : null,
+                    rail: rail ? { left: rail.rect.left, width: rail.rect.width, borderStart: parseFloat(rail.style.borderLeftWidth) } : null,
+                    bars,
+                }
+            }
+
             const regions = [
                 ['header', header],
                 ['main', document.querySelector('main')],
@@ -374,8 +499,24 @@ export const measure = async (page) =>
                 const rect = element.getBoundingClientRect()
                 if (rect.width === 0) continue
                 const overflow = element.scrollWidth - element.clientWidth
-                if (overflow > 1) result.panelOverflow.push(`${name} scrollW=${element.scrollWidth} clientW=${element.clientWidth} (+${overflow})`)
+                const overflowX = getComputedStyle(element).overflowX
+                if (overflow > 1 && (overflowX === 'auto' || overflowX === 'scroll')) result.scrollersX.push(`${name} scrollW=${element.scrollWidth} clientW=${element.clientWidth} (+${overflow}, overflow-x:${overflowX})`)
+                else if (overflow > 1) result.panelOverflow.push(`${name} scrollW=${element.scrollWidth} clientW=${element.clientWidth} (+${overflow})`)
                 if (rect.right > root.clientWidth + 0.5) result.panelOverflow.push(`${name} right=${rect.right.toFixed(1)} > viewport ${root.clientWidth}`)
+            }
+
+            for (const viewport of document.querySelectorAll('main [data-slot=virtual-scroll-viewport]')) {
+                const own = viewport.getBoundingClientRect()
+                const parent = viewport.parentElement?.getBoundingClientRect()
+                if (!parent || parent.width === 0) continue
+                const owner = viewport.closest('aside,section')
+                result.scrollViewports.push({
+                    owner: `${owner?.tagName.toLowerCase() ?? '?'}:${owner?.getAttribute('aria-label') ?? owner?.getAttribute('aria-labelledby') ?? ''}`,
+                    height: Math.round(own.height),
+                    parentHeight: Math.round(parent.height),
+                    scrollHeight: viewport.scrollHeight,
+                    isScrollable: viewport.scrollHeight - viewport.clientHeight > 1,
+                })
             }
 
             const segments = []
@@ -388,14 +529,26 @@ export const measure = async (page) =>
                 const overlay = isOverlay(element)
 
                 const radii = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius].map(parseFloat)
-                if (Math.max(...radii) > 2) (overlay ? result.overlayRadius : result.radius).push(`${describe(element)} r=${Math.max(...radii)}`)
+                const maxRadius = Math.max(...radii)
+                if (maxRadius > 0) {
+                    const expected = expectedRadiusOf(element)
+                    if (maxRadius > expected.max + 0.01) result.radius.push(`${expected.kind}>${expected.max}: ${describe(element)} r=${maxRadius}`)
+                }
                 const weight = Number(style.fontWeight)
-                if (weight >= 700 && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) result.weight.push(`${describe(element)} w=${weight}`)
-                const visibleShadow = style.boxShadow
-                    .split(/,(?![^(]*\))/)
-                    .map((part) => part.trim())
-                    .filter((part) => part && part !== 'none' && !/^(rgba\(0, 0, 0, 0\)|oklab\([^)]*\/ 0\)|transparent) /.test(part) && !/ 0px 0px 0px 0px$/.test(part))
-                if (style.boxShadow !== 'none' && visibleShadow.length > 0 && !overlay) result.shadow.push(`${describe(element)} shadow=${visibleShadow.join(', ').slice(0, 110)}`)
+                if (weight > maxWeight && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) result.weight.push(`${describe(element)} w=${weight}`)
+                if (style.boxShadow !== 'none') {
+                    const parts = shadowParts(style.boxShadow)
+                    const elevation = parts.filter((item) => item.isElevation)
+                    const rings = parts.filter((item) => !item.isElevation)
+                    if (elevation.length) {
+                        const isAllowed = element.matches(shadowOwnerSelector) || !!element.closest(floatingScrollSelector)
+                        ;(isAllowed ? result.shadowAllowed : result.shadow).push(`${describe(element)} shadow=${elevation.map((item) => item.part).join(', ').slice(0, 110)}`)
+                    }
+                    if (rings.length) {
+                        result.rings.push(`${describe(element)} ${rings.map((item) => item.part).join(', ').slice(0, 90)}`)
+                        if (rings.some((item) => Math.abs(item.spread) > 1.01)) result.ringThick.push(`${describe(element)} ${rings.map((item) => item.part).join(', ').slice(0, 90)}`)
+                    }
+                }
 
                 if (!overlay && rect.width * rect.height > 4000 && !isTransparent(style.backgroundColor)) {
                     const { lum, alpha } = luminanceOf(style.backgroundColor)
@@ -403,7 +556,6 @@ export const measure = async (page) =>
                     if (alpha > 0.9 && theme === 'light' && lum < 0.15) result.darkInLight.push(`${describe(element)} bg=${style.backgroundColor}`)
                 }
 
-                if (overlay) continue
                 const clip = clipRect(element)
                 if (clip.right - clip.left <= 0 || clip.bottom - clip.top <= 0) continue
                 const sides = [
@@ -438,6 +590,17 @@ export const measure = async (page) =>
                 }
             }
 
+            const scrolledMidwayAncestor = (element, axis) => {
+                for (let current = element.parentElement; current && current !== document.body; current = current.parentElement) {
+                    const overflow = axis === 'h' ? getComputedStyle(current).overflowY : getComputedStyle(current).overflowX
+                    if (overflow !== 'auto' && overflow !== 'scroll') continue
+                    const size = axis === 'h' ? [current.scrollTop, current.clientHeight, current.scrollHeight] : [current.scrollLeft, current.clientWidth, current.scrollWidth]
+                    const [offset, client, total] = size
+                    if (total <= client + 1) continue
+                    return offset + client >= total - 1 ? null : current
+                }
+                return null
+            }
             const seen = new Set()
             for (const axis of ['h', 'v']) {
                 const list = segments.filter((segment) => segment.axis === axis).sort((a, b) => a.start - b.start)
@@ -454,7 +617,11 @@ export const measure = async (page) =>
                         const key = `${axis}:${Math.round(a.start)}:${describe(a.element)}|${describe(b.element)}`
                         if (seen.has(key)) continue
                         seen.add(key)
-                        result.doubleBorders.push(`${axis} @${a.start.toFixed(1)}-${b.end.toFixed(1)} overlap=${overlap.toFixed(0)}px :: ${a.side} of ${describe(a.element)} || ${b.side} of ${describe(b.element)}`)
+                        const line = `${axis} @${a.start.toFixed(1)}-${b.end.toFixed(1)} overlap=${overlap.toFixed(0)}px :: ${a.side} of ${describe(a.element)} || ${b.side} of ${describe(b.element)}`
+                        const scrollerA = scrolledMidwayAncestor(a.element, axis)
+                        const scrollerB = scrolledMidwayAncestor(b.element, axis)
+                        if (scrollerA !== scrollerB) result.scrollCoincidentBorders.push(line)
+                        else result.doubleBorders.push(line)
                     }
                 }
             }
@@ -495,26 +662,37 @@ export const measure = async (page) =>
                     result.textClipped.push(`${describe(element)} (very short text truncated)`)
             }
 
-            for (const control of document.querySelectorAll('button, a[href], [role=button], [role=menuitem], [role=checkbox]')) {
+            for (const control of document.querySelectorAll('button, a[href], [role=button], [role=menuitem], [role=menuitemradio], [role=checkbox], [role=radio], [role=switch]')) {
                 if (isDev(control)) continue
                 const rect = control.getBoundingClientRect()
                 if (rect.width === 0 || rect.height === 0 || getComputedStyle(control).visibility === 'hidden') continue
                 const labelledBy = control.getAttribute('aria-labelledby')
+                const labelFor = control.id ? [...document.querySelectorAll(`label[for="${CSS.escape(control.id)}"]`)].map((label) => label.textContent ?? '').join('') : ''
                 const named =
                     (control.getAttribute('aria-label') ?? '').trim() ||
                     (labelledBy ? labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join('').trim() : '') ||
+                    labelFor.trim() ||
+                    (control.closest('label')?.textContent ?? '').trim() ||
                     (control.getAttribute('title') ?? '').trim() ||
                     (control.textContent ?? '').trim() ||
                     [...control.querySelectorAll('img[alt]')].map((image) => image.alt).join('').trim()
-                if (!named) result.unnamedControls.push(`${control.tagName.toLowerCase()}@${Math.round(rect.left + rect.width / 2)},${Math.round(rect.top + rect.height / 2)} ${(control.getAttribute('class') ?? '').split(/\s+/).slice(0, 3).join('.')}`)
+                if (!named) result.unnamedControls.push(`${control.tagName.toLowerCase()}@${Math.round(rect.left + rect.width / 2)},${Math.round(rect.top + rect.height / 2)} ${describe(control).slice(0, 80)}`)
             }
 
-            for (const key of ['panelOverflow', 'radius', 'overlayRadius', 'weight', 'shadow', 'doubleBorders', 'rowHeights', 'innerOverflow', 'brightInDark', 'darkInLight', 'textClipped', 'unnamedControls']) {
+            for (const key of ['panelOverflow', 'scrollersX', 'radius', 'weight', 'shadow', 'shadowAllowed', 'rings', 'ringThick', 'doubleBorders', 'scrollCoincidentBorders', 'rowHeights', 'innerOverflow', 'brightInDark', 'darkInLight', 'textClipped', 'unnamedControls']) {
                 result[key] = [...new Set(result[key])].slice(0, 30)
             }
             return result
         },
-        { overlaySelector: OVERLAY_SELECTOR, devSelector: DEV_CHROME_SELECTOR },
+        {
+            overlaySelector: OVERLAY_SELECTOR,
+            devSelector: DEV_CHROME_SELECTOR,
+            radiusPolicy: RADIUS_POLICY,
+            shadowOwnerSelector: SHADOW_OWNER_SELECTOR,
+            floatingScrollSelector: FLOATING_SCROLL_BUTTON_SELECTOR,
+            maxWeight: MAX_FONT_WEIGHT,
+            subBarHeight: SUB_BAR_HEIGHT,
+        },
     )
 
 /**
@@ -595,6 +773,18 @@ export const createRecorder = () => {
         return status
     }
     return { results, record }
+}
+
+/** Calls the mock API directly as the logged-in user of a context's scope (seed extra data before a screen loads). */
+export const mockApi = async (context, path, { method = 'GET', body } = {}) => {
+    const response = await fetch(`${MOCK}${path}`, {
+        method,
+        headers: { cookie: `mock_session=user; mock_scope=${context.qa.scope}`, 'content-type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+    })
+    const json = await response.json()
+    if (!json.success) throw new Error(`mockApi ${method} ${path}: ${JSON.stringify(json.error ?? json)}`)
+    return json.data
 }
 
 export const mockRequests = async (query = '') => {

@@ -1,43 +1,64 @@
-// Screen catalog for the storage app. Every selector and every interaction used to reach a screen lives in this file,
-// so that a DOM change after the redesign only needs edits here. Selectors prefer accessible names / roles / text,
-// then data-slot, and only fall back to structure where the pre-redesign DOM has no name (icon-only buttons).
+import { mockApi } from './lib.mjs'
 
-/** useIsMobile in the app is `(max-width: 768px)`: at 768 and below a single tap opens a folder and double click does nothing. */
+// Screen catalog for the storage app after the Sharpening redesign (5b2a4ff). Every selector and every interaction used to
+// reach a screen lives in this file. Selectors use accessible names from shared/i18n/ko.ts first, then data-slot / structure.
+
+/** useIsMobile is `(max-width: 767px)` (E-3): below 768 a single tap opens a folder and double click does nothing. */
 export const TOUCH_LAYOUT_MAX_WIDTH = 767
 export const isTouchLayout = (width) => width <= TOUCH_LAYOUT_MAX_WIDTH
-/** The tree sidebar is `hidden md:block` (768px and up); below that it lives in a Sheet opened by a fixed bottom-left button. */
+/** The tree is an `aside` from md (768px); below that it lives in a left Sheet opened by the first sub-bar cell. */
 export const hasTreeSidebar = (width) => width >= 768
+/** DETAIL_SHEET_MEDIA_QUERY `(max-width: 1023px)` (Q-1): the detail view is a right rail from 1024px, a modal right Sheet below. */
+export const hasDetailRail = (width) => width >= 1024
+/** Content column width under which the selection cells replace the view cells (`@2xl/content` = 42rem). */
+export const NARROW_CONTENT_MAX = 672
+/** Gap between the two clicks of a human double click (the app's DOUBLE_CLICK_GAP_MS is 250). */
+export const HUMAN_DOUBLE_CLICK_INTERVAL_MS = 120
 
 export const ASSET = { image: 'hero-banner.png', pdf: 'invoice-2026-11.pdf', video: 'demo-recording.mp4' }
 export const FOLDER = { project: '프로젝트', nested: '2026 리디자인', deepest: '시안 v3 (최종)', docs: '문서', empty: '빈 폴더' }
 export const SELECTED_ROWS = [FOLDER.docs, ASSET.image, ASSET.pdf]
+/** Extra nested folders created under 시안 v3 (최종) for the breadcrumb depth 6 + jp screen (mixed scripts, long names). */
+export const DEEP_FOLDERS = ['第4階層 デザインレビュー資料一式', '5단계 Archive of approved assets', '第6階層 最終版']
 
-const TEXT = {
+/** Visible text and accessible names, copied from shared/i18n/ko.ts. */
+export const TEXT = {
     newFolder: '새 폴더',
+    newFolderTitle: '폴더 생성',
     rename: '이름 변경',
     delete: '삭제',
     preview: '미리보기',
     detailTitle: '상세 정보',
     upload: '업로드',
+    folders: '폴더',
+    myStorage: '나의 스토리지',
+    loadError: '불러오지 못했습니다',
+    retry: '다시 시도',
+    deletingPrefix: '삭제 중',
+    filterImages: '이미지',
     login: /GitHub/,
 }
 
-/** Containers that are not the content pane (tree sidebar, detail panel, breadcrumb, overlays). */
-const NOT_CONTENT = 'aside, nav, header, [role=tree], [data-slot=sidebar], [role=dialog], [role=alertdialog], [role=menu], [data-slot=sheet-content]'
-
 const NAMES = {
-    gridView: /^(격자|격자 보기|그리드|그리드 보기|아이콘 보기|grid|grid view)$/i,
-    listView: /^(목록|목록 보기|리스트|리스트 보기|list|list view)$/i,
-    treeSheet: /(폴더 트리|트리 열기|폴더 열기|사이드바 열기|탐색기 열기|open folders|open sidebar|folder tree)/i,
-    userMenu: /(사용자 메뉴|계정 메뉴|내 계정|프로필 메뉴|user menu|account menu|account)/i,
+    gridView: /^격자 보기$/,
+    listView: /^목록 보기$/,
+    treeSheet: /^폴더 목록 열기$/,
+    userMenu: /^계정 메뉴$/,
+    language: /^언어$/,
+    sort: /^정렬$/,
+    filter: /^필터/,
+    deleteAction: /^삭제$/,
 }
 
-const FALLBACK = {
-    toolbarButtons: 'nav[aria-label="breadcrumb"] + div > div:last-child > button',
-    treeSheetTrigger: '[data-slot=sheet-trigger]',
-    userMenuTrigger: 'header button[aria-haspopup="menu"]',
+/** Locale-agnostic: the tree is the only `aside` with aria-label (the detail rail uses aria-labelledby), the content column the only labelled `section`. */
+const SELECTOR = {
+    treeAside: 'main aside[aria-label]:not([aria-labelledby])',
+    contentSection: 'main section[aria-label]',
     fileInput: 'input[type=file]',
 }
+
+/** Containers that are not the content pane (tree aside, detail rail, breadcrumb / pagination nav, overlays). */
+const NOT_CONTENT = 'aside, nav, header, [role=tree], [data-slot=sidebar], [role=dialog], [role=alertdialog], [role=menu], [data-slot=sheet-content]'
 
 /** First visible control with an accessible name matching `name` in one of `roles`, else the `fallback` CSS (nth). */
 const pick = async (page, { name, roles = ['button'], fallback, nth = 0, within }) => {
@@ -64,8 +85,10 @@ export const markText = async (page, text, { within = 'main', exclude = NOT_CONT
     const token = `qa-${Math.random().toString(36).slice(2, 10)}`
     await page.waitForFunction(
         ({ text, within, exclude, token }) => {
-            const scope = document.querySelector(within) ?? document.body
-            const candidates = [...scope.querySelectorAll('*')].filter((element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() === text))
+            const scopes = [...document.querySelectorAll(within)]
+            const candidates = scopes.flatMap((scope) =>
+                [...scope.querySelectorAll('*')].filter((element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() === text)),
+            )
             const visible = candidates.filter((element) => {
                 if (exclude && element.closest(exclude)) return false
                 const rect = element.getBoundingClientRect()
@@ -122,6 +145,17 @@ export const anyVisible = (selector) => async (page, timeout) =>
         .then(() => true)
         .catch(() => false)
 
+const isAnyVisible = (page, selector) =>
+    page.evaluate(
+        (target) =>
+            [...document.querySelectorAll(target)].some((element) => {
+                const rect = element.getBoundingClientRect()
+                const style = getComputedStyle(element)
+                return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'
+            }),
+        selector,
+    )
+
 const contentReady = (name) => async (page, timeout) =>
     markText(page, name, { timeout })
         .then(() => true)
@@ -142,40 +176,38 @@ const waitRole = (page, role, name, timeout = 15000) =>
         .waitFor({ state: 'visible', timeout })
 
 const waitCurrentCrumb = (page, name, timeout = 15000) =>
-    page.waitForFunction((target) => [...document.querySelectorAll('[aria-current="page"]')].some((element) => element.textContent.trim() === target), name, { timeout })
+    page.waitForFunction((target) => [...document.querySelectorAll('nav [aria-current="page"]')].some((element) => element.textContent.trim() === target), name, { timeout })
 
-/** Lets framer-motion `whileInView` sections run by scrolling through the page, then returns to the top. */
+/** Scrolls through long document pages once (lazy images, window VirtualScroll) and returns to the top. */
 const revealByScrolling = async (page) => {
     const viewportHeight = page.viewportSize().height
     const total = await page.evaluate(() => document.documentElement.scrollHeight)
-    for (let y = 0; y <= total; y += Math.round(viewportHeight * 0.5)) {
+    for (let y = 0; y <= total; y += Math.round(viewportHeight * 0.75)) {
         await page.evaluate((top) => window.scrollTo(0, top), y)
-        await page.waitForTimeout(150)
+        await page.waitForTimeout(100)
     }
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await page.waitForTimeout(1400)
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(1300)
 }
 
-/** Grid / list view toggle in the content toolbar. */
+/** Grid / list view toggle (`ToggleGroup` items are role radio, names 격자 보기 / 목록 보기). */
 const switchView = async (page, mode) => {
-    const button = await pick(page, { name: mode === 'list' ? NAMES.listView : NAMES.gridView, roles: ['button', 'radio', 'tab'], fallback: FALLBACK.toolbarButtons, nth: mode === 'list' ? 1 : 0 })
+    const button = await pick(page, { name: mode === 'list' ? NAMES.listView : NAMES.gridView, roles: ['radio', 'button', 'tab'] })
     await button.click()
+    if (mode === 'list') await anyVisible(`${SELECTOR.contentSection} [role=checkbox]`)(page, 10000)
 }
 
-/** Desktop opens with double click (first click selects and opens the detail panel); touch layout opens with one tap. */
+/**
+ * Opens a folder the way a user can at each width:
+ * - below 768: one tap on the content card (mobile behaviour, F-092)
+ * - 768 and up: double click on the content card. Since F1-1 (onDeferredSingleClick) the first click only selects and the
+ *   detail opens after DOUBLE_CLICK_GAP_MS, so a double click no longer lands on the detail Sheet overlay or a re-laid-out grid.
+ */
 const openFolder = async (page, name) => {
     const width = page.viewportSize().width
     const item = await contentItem(page, name)
-    if (isTouchLayout(width)) {
-        await item.click()
-    } else {
-        await item.click()
-        await page.waitForTimeout(350)
-        const again = await contentItem(page, name)
-        await again.dblclick()
-    }
+    if (isTouchLayout(width)) await item.click()
+    else await item.dblclick()
     await waitCurrentCrumb(page, name)
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 }
@@ -193,22 +225,81 @@ const chooseContextItem = async (page, name, menuItem) => {
 }
 
 const openTreeSheet = async (page) => {
-    const trigger = await pick(page, { name: NAMES.treeSheet, fallback: FALLBACK.treeSheetTrigger })
+    const trigger = await pick(page, { name: NAMES.treeSheet })
     await trigger.click()
     await waitRole(page, 'dialog')
     await page.waitForTimeout(450)
 }
 
-const waitImageLoaded = (page, alt, { minWidth = 0, timeout = 15000 } = {}) =>
+const openMenu = async (page, name) => {
+    const trigger = await pick(page, { name })
+    await trigger.click()
+    await waitRole(page, 'menu')
+    await page.waitForTimeout(350)
+}
+
+const waitImageLoaded = (page, alt, { minWidth = 0, within = 'body', timeout = 15000 } = {}) =>
     page.waitForFunction(
-        ({ alt, minWidth }) =>
-            [...document.querySelectorAll('img')].some((image) => {
+        ({ alt, minWidth, within }) =>
+            [...document.querySelectorAll(`${within} img`)].some((image) => {
                 if (image.getAttribute('alt') !== alt) return false
                 const rect = image.getBoundingClientRect()
                 return rect.width > minWidth && image.complete && image.naturalWidth > 0
             }),
-        { alt, minWidth },
+        { alt, minWidth, within },
         { timeout },
+    )
+
+/** Waits for a load error Alert (role=alert with 불러오지 못했습니다) inside `scope`. */
+const waitAlertIn = (page, scope, timeout = 20000) =>
+    page.waitForFunction(
+        ({ scope, title }) => [...document.querySelectorAll(`${scope} [role=alert]`)].some((element) => element.textContent.includes(title) && element.getBoundingClientRect().height > 0),
+        { scope, title: TEXT.loadError },
+        { timeout },
+    )
+
+const hasAlertIn = (page, scope) =>
+    page.evaluate(
+        ({ scope, title }) => [...document.querySelectorAll(`${scope} [role=alert]`)].some((element) => element.textContent.includes(title) && element.getBoundingClientRect().height > 0),
+        { scope, title: TEXT.loadError },
+    )
+
+/** Clicks 다시 시도 inside `scope` and waits for that scope's alert to go away. */
+const retryIn = async (page, scope) => {
+    await page.locator(scope).first().getByRole('button', { name: TEXT.retry }).first().click()
+    await page.waitForFunction(
+        ({ scope, title }) => ![...document.querySelectorAll(`${scope} [role=alert]`)].some((element) => element.textContent.includes(title) && element.getBoundingClientRect().height > 0),
+        { scope, title: TEXT.loadError },
+        { timeout: 15000 },
+    )
+}
+
+/** Selects rows in list view by checkbox. */
+const checkRows = async (page, names) => {
+    for (const name of names) {
+        const checkbox = await rowCheckbox(page, name)
+        await checkbox.click()
+        await page.waitForTimeout(150)
+    }
+    await page.getByText(new RegExp(`^${names.length}\\s*개$`)).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+}
+
+/** Sub-bar state: are the view cells (ToggleGroup) and the selection cells (선택 해제) visible, and how wide is the content column. */
+const subBarState = (page) =>
+    page.evaluate(
+        ({ section }) => {
+            const root = document.querySelector(section)
+            const visible = (element) => {
+                if (!element) return false
+                const rect = element.getBoundingClientRect()
+                const style = getComputedStyle(element)
+                return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none'
+            }
+            const toggle = root?.querySelector('[data-slot=toggle-group]')
+            const deselect = [...(root?.querySelectorAll('button[aria-label]') ?? [])].find((element) => element.getAttribute('aria-label') === '선택 해제')
+            return { contentWidth: root?.getBoundingClientRect().width ?? 0, hasViewCells: visible(toggle), hasSelectionCells: visible(deselect) }
+        },
+        { section: SELECTOR.contentSection },
     )
 
 const UPLOAD_FILES = [
@@ -221,12 +312,42 @@ const UPLOAD_FILES = [
 
 const desktopOnly = (width) => !isTouchLayout(width)
 const narrowOnly = (width) => !hasTreeSidebar(width)
+const railOnly = (width) => hasDetailRail(width)
+
+const swapAssertion = async (page) => {
+    const state = await subBarState(page)
+    const isNarrow = state.contentWidth < NARROW_CONTENT_MAX
+    const pass = state.hasSelectionCells && (isNarrow ? !state.hasViewCells : state.hasViewCells)
+    return [{ check: 'state:selection-replaces-view-cells', pass, detail: `content=${state.contentWidth.toFixed(0)}px narrow=${isNarrow} viewCells=${state.hasViewCells} selectionCells=${state.hasSelectionCells}` }]
+}
+
+/** The current breadcrumb item (aria-current=page inside the sub-bar nav) must be inside the nav's visible box (the nav scrolls horizontally). */
+const crumbAssertion = async (page) => {
+    const state = await page.evaluate((section) => {
+        const nav = document.querySelector(`${section} > .h-sub-bar nav`)
+        const current = nav?.querySelector('[aria-current="page"]')
+        if (!nav || !current) return null
+        const box = nav.getBoundingClientRect()
+        const rect = current.getBoundingClientRect()
+        const visibleWidth = Math.max(0, Math.min(rect.right, box.right) - Math.max(rect.left, box.left))
+        return { text: current.textContent.trim(), visibleRatio: rect.width ? visibleWidth / rect.width : 0, navWidth: box.width, scrollLeft: nav.scrollLeft, scrollWidth: nav.scrollWidth }
+    }, SELECTOR.contentSection)
+    if (!state) return [{ check: 'state:current-crumb-visible', pass: false, detail: 'no breadcrumb nav / current item' }]
+    return [
+        {
+            check: 'state:current-crumb-visible',
+            pass: state.visibleRatio >= 0.5,
+            detail: `current="${state.text}" visible=${Math.round(state.visibleRatio * 100)}% nav=${Math.round(state.navWidth)}px scrollLeft=${state.scrollLeft} scrollWidth=${state.scrollWidth}`,
+        },
+    ]
+}
 
 /**
  * Screen catalog. Each entry: name, path, session (default 'user'; null = logged out), cookies, storage (localStorage),
- * widths (filter fn), ready (CSS selector: any match visible, or async (page, timeout) => boolean), prepare(page),
- * waitUntil, expectStatus (default 200), expectPath, allowStatus (console), hasHeader (main header expected),
- * isWorkbench (/storage fixed-viewport checks), fullPage (default true), settleMs / networkTimeout / readyTimeout, how (doc).
+ * widths (filter fn), ready (CSS selector: any match visible, or async (page, timeout) => boolean), prepare(page, context),
+ * assert(page, { width }) => [{ check, pass, detail }] (state checks recorded as state:*), waitUntil, expectStatus (default 200),
+ * expectPath, allowStatus (console), hasHeader (main header expected), isWorkbench (/storage fixed-viewport checks),
+ * fullPage (default true), settleMs / networkTimeout / readyTimeout, how (doc).
  */
 export const SCREENS = [
     {
@@ -234,21 +355,32 @@ export const SCREENS = [
         path: '/',
         session: null,
         ready: anyVisible('main h1'),
-        settleMs: 900,
+        settleMs: 600,
         prepare: revealByScrolling,
         hasHeader: true,
-        how: '비로그인으로 / 진입, 끝까지 스크롤해 whileInView 등장 효과를 모두 실행한 뒤 맨 위로 복귀',
+        how: '비로그인으로 / 진입, 끝까지 한 번 스크롤한 뒤 맨 위로',
     },
     {
         name: 'landing-auth',
         path: '/',
-        ready: anyVisible('header [data-slot=avatar], header [data-slot=avatar-fallback]'),
-        settleMs: 900,
+        ready: anyVisible('header [data-slot=avatar]'),
+        settleMs: 600,
         prepare: revealByScrolling,
         hasHeader: true,
-        how: '로그인(mock_session=user)으로 / 진입, 헤더 아바타 표시 대기, 스크롤 등장 효과 실행',
+        how: '로그인(mock_session=user)으로 / 진입, 헤더 아바타 표시 대기',
     },
     { name: 'login', path: '/login', session: null, ready: roleReady('button', TEXT.login), settleMs: 500, how: '비로그인으로 /login' },
+    {
+        name: 'locale-menu',
+        fullPage: false,
+        path: '/',
+        session: null,
+        ready: roleReady('button', NAMES.language),
+        hasHeader: true,
+        prepare: (page) => openMenu(page, NAMES.language),
+        assert: async (page) => [{ check: 'state:menu-open', pass: await isAnyVisible(page, '[data-slot=dropdown-menu-content] [role=menuitemradio]'), detail: '로케일 라디오 항목' }],
+        how: '비로그인 / 헤더의 "언어" 셀 클릭 → 로케일 메뉴(라디오 3개)',
+    },
     {
         name: 'storage-root',
         path: '/storage',
@@ -263,11 +395,8 @@ export const SCREENS = [
         ready: contentReady(ASSET.image),
         isWorkbench: true,
         hasHeader: true,
-        prepare: async (page) => {
-            await switchView(page, 'list')
-            await anyVisible('main [role=checkbox], main [role=row], main tr')(page, 10000)
-        },
-        how: '도구 막대의 목록 보기 버튼 클릭(재디자인 전에는 이름 없는 아이콘 버튼이라 도구 막대 두 번째 버튼으로 찾음)',
+        prepare: (page) => switchView(page, 'list'),
+        how: '서브 바의 "목록 보기"(ToggleGroup 라디오) 클릭',
     },
     {
         name: 'storage-folder',
@@ -279,9 +408,35 @@ export const SCREENS = [
             await openFolder(page, FOLDER.project)
             await openFolder(page, FOLDER.nested)
             await contentItem(page, FOLDER.deepest)
-            await waitImageLoaded(page, 'moodboard.jpg').catch(() => {})
+            await page.waitForTimeout(400)
         },
-        how: '"프로젝트" → "2026 리디자인" 2단 진입. 768 초과는 카드 클릭 후 더블클릭, 768 이하는 카드 한 번 탭',
+        assert: crumbAssertion,
+        how: '"프로젝트" → "2026 리디자인" 2단 진입. 768 미만은 카드 한 번 탭, 768 ~ 1023 은 트리 노드 더블클릭, 1024 이상은 카드 클릭 후 더블클릭',
+    },
+    {
+        name: 'storage-dblclick-folder',
+        path: '/storage',
+        widths: desktopOnly,
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page) => {
+            const item = await contentItem(page, FOLDER.project)
+            const box = await item.boundingBox()
+            const x = box.x + box.width / 2
+            const y = box.y + box.height / 2
+            await page.mouse.click(x, y)
+            await page.waitForTimeout(HUMAN_DOUBLE_CLICK_INTERVAL_MS)
+            await page.mouse.click(x, y)
+            await page.waitForTimeout(1200)
+        },
+        assert: async (page) => {
+            const crumb = await page.evaluate((section) => document.querySelector(`${section} > .h-sub-bar nav [aria-current="page"]`)?.textContent.trim() ?? null, SELECTOR.contentSection)
+            const dialogs = await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].length)
+            const hasRail = await isAnyVisible(page, 'main aside h2')
+            return [{ check: 'state:card-dblclick-opens-folder', pass: crumb === FOLDER.project && dialogs === 0 && !hasRail, detail: `current crumb="${crumb}" open dialogs=${dialogs} rail=${hasRail}` }]
+        },
+        how: '768 이상(데스크톱 동작 구간): 내용의 "프로젝트" 카드를 사람처럼 두 번 클릭(간격 120ms) → 폴더가 열리고 상세(레일 · Sheet)는 열리지 않는지. 첫 클릭은 선택만 하고 상세는 DOUBLE_CLICK_GAP_MS(250) 뒤에 연다(F1-1)',
     },
     {
         name: 'storage-empty',
@@ -291,13 +446,14 @@ export const SCREENS = [
         hasHeader: true,
         prepare: async (page) => {
             await openFolder(page, FOLDER.empty)
-            await page.waitForTimeout(400)
+            await anyVisible(`${SELECTOR.contentSection} [data-slot=empty]`)(page, 8000)
         },
+        assert: crumbAssertion,
         how: '"빈 폴더" 진입(열기 조작은 storage-folder 와 같음)',
     },
     {
         name: 'storage-detail',
-        fullPage: (width) => !isTouchLayout(width),
+        fullPage: (width) => hasDetailRail(width),
         path: '/storage',
         ready: contentReady(ASSET.image),
         isWorkbench: true,
@@ -310,7 +466,12 @@ export const SCREENS = [
             await waitImageLoaded(page, ASSET.image, { minWidth: 100 }).catch(() => {})
             await page.waitForTimeout(500)
         },
-        how: '이미지 카드 "hero-banner.png" 한 번 클릭(선택 + 상세). 768 초과는 오른쪽 패널, 768 이하는 오른쪽 Sheet',
+        assert: async (page, { width }) => {
+            const isRail = await isAnyVisible(page, 'main aside h2')
+            const isSheet = await isAnyVisible(page, '[data-slot=sheet-content]')
+            return [{ check: 'state:detail-form', pass: hasDetailRail(width) ? isRail && !isSheet : isSheet && !isRail, detail: `rail=${isRail} sheet=${isSheet} expected=${hasDetailRail(width) ? 'rail' : 'sheet'}` }]
+        },
+        how: '이미지 카드 "hero-banner.png" 한 번 클릭(선택 + 상세). 1024 이상은 오른쪽 레일, 미만은 오른쪽 Sheet(뷰포트만 찍음)',
     },
     {
         name: 'storage-selected',
@@ -319,15 +480,75 @@ export const SCREENS = [
         isWorkbench: true,
         hasHeader: true,
         prepare: async (page) => {
-            await switchView(page, 'list')
-            for (const name of SELECTED_ROWS) {
-                const checkbox = await rowCheckbox(page, name)
-                await checkbox.click()
-                await page.waitForTimeout(150)
-            }
-            await page.getByText(new RegExp(`${SELECTED_ROWS.length}\\s*개`)).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+            await page.keyboard.press('Control+a')
+            await page.getByText(/^\d+\s*개$/).first().waitFor({ state: 'visible', timeout: 5000 })
         },
-        how: '목록 보기로 바꾼 뒤 "문서" · "hero-banner.png" · "invoice-2026-11.pdf" 행의 체크박스 클릭 → 도구 막대에 선택 액션',
+        assert: swapAssertion,
+        how: '격자 보기에서 Ctrl+A(전체 선택 단축키) → 모든 카드 선택 표시 + 서브 바 선택 셀',
+    },
+    {
+        name: 'storage-list-selected',
+        path: '/storage',
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page) => {
+            await switchView(page, 'list')
+            await checkRows(page, SELECTED_ROWS)
+        },
+        assert: swapAssertion,
+        how: '목록 보기 → "문서" · "hero-banner.png" · "invoice-2026-11.pdf" 행 체크박스 클릭 → 서브 바 선택 셀. 내용 열 672px 미만(380 · 768)은 선택 셀이 보기 셀을 대신한다',
+    },
+    {
+        name: 'storage-list-end',
+        path: '/storage',
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page) => {
+            await switchView(page, 'list')
+            await page.evaluate((section) => {
+                const viewport = document.querySelector(`${section} [data-slot=virtual-scroll-viewport]`)
+                viewport.scrollTop = viewport.scrollHeight
+            }, SELECTOR.contentSection)
+            await page.waitForTimeout(1500)
+        },
+        assert: async (page) => {
+            const state = await page.evaluate((section) => {
+                const viewport = document.querySelector(`${section} [data-slot=virtual-scroll-viewport]`)
+                const rows = [...(viewport?.querySelectorAll('li') ?? [])]
+                const last = rows.at(-1)?.getBoundingClientRect()
+                const pagination = document.querySelector(`${section} nav[aria-label]`)?.getBoundingClientRect()
+                return {
+                    atEnd: !!viewport && viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1,
+                    isScrollable: !!viewport && viewport.scrollHeight > viewport.clientHeight + 1,
+                    lastBottom: last?.bottom ?? null,
+                    paginationTop: pagination?.top ?? null,
+                }
+            }, SELECTOR.contentSection)
+            return [{ check: 'state:list-scrolled-to-end', pass: state.atEnd, detail: `scrollable=${state.isScrollable} lastRowBottom=${state.lastBottom} paginationTop=${state.paginationTop}` }]
+        },
+        how: '목록 보기 → 내용 스크롤 영역을 끝까지 내림(마지막 행 border-b 와 페이지 이동 바 border-t 가 맞닿는지, layout-spec 2-11 · 11-4)',
+    },
+    {
+        name: 'storage-selection-narrow',
+        path: '/storage',
+        widths: railOnly,
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page) => {
+            await switchView(page, 'list')
+            const item = await contentItem(page, ASSET.image)
+            await item.click()
+            await page.getByText(TEXT.detailTitle, { exact: true }).first().waitFor({ state: 'visible', timeout: 15000 })
+            const checkbox = await rowCheckbox(page, ASSET.pdf)
+            await checkbox.click()
+            await page.getByText(/^2\s*개$/).first().waitFor({ state: 'visible', timeout: 5000 })
+            await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+        },
+        assert: swapAssertion,
+        how: '1024 이상: 목록 보기 → "hero-banner.png" 행 클릭(선택 + 상세 레일) → "invoice-2026-11.pdf" 체크박스. 1024 는 내용 열 448px 라 선택 셀이 보기 셀을 대신하고, 1280 이상은 둘 다 보인다',
     },
     {
         name: 'storage-context',
@@ -379,10 +600,10 @@ export const SCREENS = [
             if (!hasTreeSidebar(width)) await openTreeSheet(page)
             const button = await pick(page, { name: TEXT.newFolder })
             await button.click()
-            await page.getByRole('dialog', { name: /폴더 생성|새 폴더/ }).first().waitFor({ state: 'visible', timeout: 10000 })
+            await page.getByRole('dialog', { name: TEXT.newFolderTitle }).first().waitFor({ state: 'visible', timeout: 10000 })
             await page.waitForTimeout(400)
         },
-        how: '트리 아래 "새 폴더" 버튼 클릭(768 미만은 왼쪽 아래 버튼으로 트리 Sheet 를 먼저 연다)',
+        how: '트리 머리의 "새 폴더" 셀 클릭(768 미만은 서브 바 첫 셀 "폴더 목록 열기"로 트리 Sheet 를 먼저 연다)',
     },
     {
         name: 'storage-preview',
@@ -397,15 +618,42 @@ export const SCREENS = [
                 await chooseContextItem(page, ASSET.image, TEXT.preview)
             } else {
                 const item = await contentItem(page, ASSET.image)
-                await item.click()
-                await page.waitForTimeout(350)
-                const again = await contentItem(page, ASSET.image)
-                await again.dblclick()
+                await item.dblclick()
             }
-            await waitImageLoaded(page, ASSET.image, { minWidth: 240 })
+            await waitImageLoaded(page, ASSET.image, { minWidth: 240, within: '[data-slot=dialog-content]' })
             await page.waitForTimeout(400)
         },
-        how: '768 초과는 이미지 카드 클릭 후 더블클릭, 768 이하는 우클릭 → "미리보기"(앱에서 모바일 더블클릭은 동작 없음)',
+        how: '768 이상은 이미지 카드 더블클릭(첫 클릭은 선택만, 상세는 열리지 않음), 768 미만은 우클릭 → "미리보기"',
+    },
+    {
+        name: 'storage-sort-menu',
+        fullPage: false,
+        path: '/storage',
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: (page) => openMenu(page, NAMES.sort),
+        how: '서브 바 "정렬" 셀 클릭 → 정렬 메뉴(기준 3 + 순서 2 라디오)',
+    },
+    {
+        name: 'storage-filter-menu',
+        fullPage: false,
+        path: '/storage',
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page) => {
+            await openMenu(page, NAMES.filter)
+            await page.getByRole('menuitemradio', { name: TEXT.filterImages }).first().click()
+            await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+            await page.waitForTimeout(500)
+            await openMenu(page, NAMES.filter)
+        },
+        assert: async (page) => {
+            const label = await page.evaluate(() => document.querySelector('[aria-haspopup=menu][aria-label^="필터"]')?.getAttribute('aria-label') ?? null)
+            return [{ check: 'state:filter-active', pass: label === '필터: 이미지', detail: `trigger aria-label=${label}` }]
+        },
+        how: '서브 바 "필터" 셀 → "이미지" 선택(트리거가 "필터: 이미지" + bg-muted) → 다시 열어 메뉴 표시',
     },
     {
         name: 'storage-uploading',
@@ -415,25 +663,155 @@ export const SCREENS = [
         hasHeader: true,
         networkTimeout: 1500,
         allowStatus: [409, 500],
+        keepPointer: true,
         prepare: async (page) => {
             const files = UPLOAD_FILES.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.alloc(file.size, 0x5a) }))
-            await page.locator(FALLBACK.fileInput).first().setInputFiles(files)
+            await page.locator(SELECTOR.fileInput).first().setInputFiles(files)
             await page.getByText(UPLOAD_FILES[0].name, { exact: true }).first().waitFor({ state: 'visible', timeout: 15000 })
-            await page.waitForTimeout(3500)
+            await page.locator('[data-sonner-toast]').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
+            await page.waitForTimeout(1200)
         },
-        how: '숨은 파일 입력에 5개 파일 주입(slow* 2개 = 천천히 받는 업로드 진행 중, done* = 완료, fail* = 업로드 500, dup* = prepare 409)',
+        assert: async (page) => {
+            const toasts = await page.evaluate(() => [...document.querySelectorAll('[data-sonner-toast]')].map((toast) => (toast.textContent ?? '').trim().slice(0, 30)))
+            const overlap = await page.evaluate((section) => {
+                const band = [...document.querySelectorAll(`${section} > div`)].find((element) => element.querySelector('ul'))?.getBoundingClientRect()
+                return [...document.querySelectorAll('[data-sonner-toast]')].some((toast) => {
+                    const rect = toast.getBoundingClientRect()
+                    return band && rect.left < band.right && rect.right > band.left && rect.top < band.bottom && rect.bottom > band.top
+                })
+            }, SELECTOR.contentSection)
+            const covered = await page.evaluate((section) => {
+                const toastRects = [...document.querySelectorAll('[data-sonner-toast]')].map((toast) => toast.getBoundingClientRect())
+                return [...document.querySelectorAll(`${section} nav[aria-label] button, ${section} nav[aria-label] p`)]
+                    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+                    .filter(({ rect }) => toastRects.some((toast) => toast.left < rect.right && toast.right > rect.left && toast.top < rect.bottom && toast.bottom > rect.top))
+                    .map(({ element, rect }) => `${element.getAttribute('aria-label') ?? element.textContent.trim()}@${Math.round(rect.left)},${Math.round(rect.top)}`)
+            }, SELECTOR.contentSection)
+            return [
+                { check: 'state:toasts-clear-of-transfer-band', pass: toasts.length > 0 && !overlap, detail: `toasts=${toasts.length} [${toasts.join(' / ')}] overlapBand=${overlap}` },
+                { check: 'state:toasts-clear-of-pagination', pass: covered.length === 0, detail: `covered=${covered.join(' ') || '-'}` },
+            ]
+        },
+        how: '숨은 파일 입력에 5개 파일 주입(slow* 2개 = 천천히 받는 업로드 진행 중, done* = 완료, fail* = 업로드 500, dup* = prepare 409) → 전송 띠 + 토스트(토스트가 4초 뒤 사라지므로 포인터를 옮기지 않고 첫 토스트 뒤 1.2초에 찍음)',
+    },
+    {
+        name: 'storage-transfer-delete',
+        path: '/storage',
+        cookies: { mock_delay: '2500', mock_delay_on: 'asset-write,folder-write' },
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        networkTimeout: 1500,
+        prepare: async (page) => {
+            await switchView(page, 'list')
+            await checkRows(page, SELECTED_ROWS)
+            const action = await pick(page, { name: NAMES.deleteAction, within: SELECTOR.contentSection })
+            await action.click()
+            await waitRole(page, 'alertdialog')
+            await page.getByRole('alertdialog').getByRole('button', { name: NAMES.deleteAction }).click()
+            await page.getByText(new RegExp(TEXT.deletingPrefix)).first().waitFor({ state: 'visible', timeout: 8000 })
+            await page.waitForTimeout(3200)
+        },
+        assert: async (page) => {
+            const label = await page.evaluate(
+                (section) => [...document.querySelectorAll(`${section} [role=status]`)].map((element) => element.textContent ?? '').find((text) => text.includes('삭제')) ?? null,
+                SELECTOR.contentSection,
+            )
+            return [{ check: 'state:delete-band', pass: !!label && label.includes('삭제 중') && !label.includes('(0/'), detail: `status="${label}"` }]
+        },
+        how: '쿠키 mock_delay=2500 + mock_delay_on=asset-write,folder-write. 목록 보기 → 행 3개 체크 → 서브 바 "삭제" → AlertDialog "삭제" → 약 3.2초 뒤(1/3 진행) 전송 띠',
     },
     {
         name: 'storage-loading',
         path: '/storage',
         cookies: { mock_delay: '20000' },
         waitUntil: 'commit',
-        ready: anyVisible('main .animate-pulse, main [data-slot=skeleton], main [aria-busy=true]'),
+        ready: anyVisible('main [aria-busy=true]'),
         networkTimeout: 1200,
         settleMs: 500,
         isWorkbench: true,
         hasHeader: true,
         how: '쿠키 mock_delay=20000(세션 외 모든 API 20초 지연) → 서버 prefetch 가 멈춘 동안 Suspense fallback(StorageLoading)',
+    },
+    {
+        name: 'storage-error',
+        path: '/storage',
+        cookies: { mock_fail: 'assets' },
+        allowStatus: [500],
+        ready: async (page, timeout) =>
+            waitAlertIn(page, SELECTOR.contentSection, timeout)
+                .then(() => true)
+                .catch(() => false),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page, context) => {
+            await context.clearCookies({ name: 'mock_fail' })
+            if (hasTreeSidebar(page.viewportSize().width) && (await hasAlertIn(page, SELECTOR.treeAside))) await retryIn(page, SELECTOR.treeAside)
+            await page.waitForTimeout(300)
+        },
+        assert: async (page, { width }) => {
+            const content = await hasAlertIn(page, SELECTOR.contentSection)
+            const tree = await hasAlertIn(page, SELECTOR.treeAside)
+            return [{ check: 'state:content-error-only', pass: content && (!hasTreeSidebar(width) || !tree), detail: `contentAlert=${content} treeAlert=${tree}` }]
+        },
+        how: '쿠키 mock_fail=assets 로 진입(트리 · 내용의 에셋 조회 500) → 쿠키를 지우고 768 이상은 트리의 "다시 시도"만 눌러 내용 오류만 남김',
+    },
+    {
+        name: 'storage-tree-error',
+        fullPage: (width) => hasTreeSidebar(width),
+        path: '/storage',
+        cookies: { mock_fail: 'assets' },
+        allowStatus: [500],
+        ready: async (page, timeout) =>
+            waitAlertIn(page, SELECTOR.contentSection, timeout)
+                .then(() => true)
+                .catch(() => false),
+        isWorkbench: true,
+        hasHeader: true,
+        prepare: async (page, context) => {
+            await context.clearCookies({ name: 'mock_fail' })
+            await retryIn(page, SELECTOR.contentSection)
+            await contentItem(page, ASSET.image)
+            if (!hasTreeSidebar(page.viewportSize().width)) await openTreeSheet(page)
+            await page.waitForTimeout(300)
+        },
+        assert: async (page, { width }) => {
+            const content = await hasAlertIn(page, SELECTOR.contentSection)
+            const tree = await hasAlertIn(page, hasTreeSidebar(width) ? SELECTOR.treeAside : '[data-slot=sheet-content]')
+            return [{ check: 'state:tree-error-only', pass: tree && !content, detail: `treeAlert=${tree} contentAlert=${content}` }]
+        },
+        how: '쿠키 mock_fail=assets 로 진입 → 쿠키를 지우고 내용의 "다시 시도"만 눌러 트리 오류만 남김. 768 미만은 트리 Sheet 를 열어 찍음',
+    },
+    {
+        name: 'storage-deep-jp',
+        path: '/storage',
+        locale: 'jp',
+        ready: contentReady(ASSET.image),
+        isWorkbench: true,
+        hasHeader: true,
+        setup: async (context) => {
+            const findChild = async (parentId, name) => (await mockApi(context, `/api/drive/folders${parentId ? `?parentId=${parentId}` : ''}`)).find((folder) => folder.name === name)
+            const project = await findChild(null, FOLDER.project)
+            const nested = await findChild(project.id, FOLDER.nested)
+            let parent = await findChild(nested.id, FOLDER.deepest)
+            for (const name of DEEP_FOLDERS) parent = await mockApi(context, '/api/drive/folders', { method: 'POST', body: { name, parentId: parent.id } })
+        },
+        prepare: async (page) => {
+            for (const name of [FOLDER.project, FOLDER.nested, FOLDER.deepest, ...DEEP_FOLDERS]) await openFolder(page, name)
+            await page.waitForTimeout(400)
+        },
+        assert: async (page) => {
+            const state = await page.evaluate((section) => {
+                const bar = document.querySelector(`${section} > .h-sub-bar`)
+                const crumbs = bar?.querySelector('nav')
+                return { barHeight: bar?.getBoundingClientRect().height ?? 0, crumbScroll: crumbs ? crumbs.scrollWidth - crumbs.clientWidth : null, lang: document.documentElement.lang }
+            }, SELECTOR.contentSection)
+            return [
+                { check: 'state:sub-bar-one-line', pass: Math.abs(state.barHeight - 40) <= 0.5, detail: `subBar h=${state.barHeight} breadcrumb overflow=${state.crumbScroll}px (horizontal scroll) html lang=${state.lang}` },
+                ...(await crumbAssertion(page)),
+            ]
+        },
+        how: '로케일 jp(쿠키 storage-locale=jp). 진입 전 모의 API 로 "시안 v3 (최종)" 아래 3단(일본어 · 한국어+영문 긴 이름)을 더 만든 뒤 6단까지 진입 → 브레드크럼 깊이 6, jp 문구에서 서브 바 · 트리 머리가 한 줄인지',
     },
     {
         name: 'storage-tree-mobile',
@@ -450,7 +828,7 @@ export const SCREENS = [
             await markText(page, FOLDER.nested, { within: '[role=dialog]', exclude: null })
             await page.waitForTimeout(400)
         },
-        how: '768 미만에서 왼쪽 아래 고정 버튼(이름 없음, data-slot=sheet-trigger)으로 트리 Sheet 열고 "프로젝트" 한 번 클릭(펼침)',
+        how: '768 미만: 서브 바 첫 셀 "폴더 목록 열기" → 트리 Sheet, "프로젝트" 한 번 클릭(펼침)',
     },
     {
         name: 'user-menu',
@@ -459,13 +837,8 @@ export const SCREENS = [
         ready: contentReady(ASSET.image),
         isWorkbench: true,
         hasHeader: true,
-        prepare: async (page) => {
-            const trigger = await pick(page, { name: NAMES.userMenu, fallback: FALLBACK.userMenuTrigger })
-            await trigger.click()
-            await waitRole(page, 'menu')
-            await page.waitForTimeout(400)
-        },
-        how: '헤더 오른쪽 아바타 버튼 클릭 → 사용자 메뉴',
+        prepare: (page) => openMenu(page, NAMES.userMenu),
+        how: '헤더 "계정 메뉴" 셀 클릭 → 사용자 메뉴(이름 · 이메일, 마이페이지 · 나의 스토리지, 언어 라디오, 로그아웃)',
     },
     { name: 'mypage', path: '/mypage', ready: anyVisible('main input'), settleMs: 700, hasHeader: true, how: '/mypage' },
     {
@@ -490,4 +863,4 @@ export const SCREENS = [
 
 export const screenByName = (name) => SCREENS.find((screen) => screen.name === name)
 export const screenAppliesTo = (screen, width) => !screen.widths || screen.widths(width)
-export { desktopOnly, narrowOnly }
+export { desktopOnly, narrowOnly, railOnly, subBarState }

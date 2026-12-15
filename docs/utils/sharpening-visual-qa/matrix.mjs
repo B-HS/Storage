@@ -9,6 +9,7 @@ import {
     consoleErrors,
     contextOptionsFor,
     createRecorder,
+    CONTEXT_PANEL_WIDTH,
     expectedHeaderHeight,
     launch,
     measure,
@@ -16,8 +17,8 @@ import {
     openScreen,
     QA_DIR,
     shotsDir,
+    RAIL_WIDTH,
     THEMES,
-    topBars,
     touchTargets,
     WIDTHS,
 } from './lib.mjs'
@@ -82,7 +83,7 @@ const runJob = async ({ screen, width, theme }) => {
         record(id, 'ready', isReady, isReady ? '' : 'ready condition not met')
         if (screen.prepare) record(id, 'prepare', !prepareError, prepareError ?? '')
         const metrics = await measure(page)
-        const bars = screen.isWorkbench ? await topBars(page) : null
+        const assertions = screen.assert ? await screen.assert(page, { width, theme, coarse }).catch((error) => [{ check: 'state:assert', pass: false, detail: String(error).split('\n')[0].slice(0, 200) }]) : []
         await page.screenshot({ path: `${shots}${id}.png`, fullPage: typeof screen.fullPage === 'function' ? screen.fullPage(width) : (screen.fullPage ?? true) })
         const touch = coarse ? await touchTargets(page) : null
 
@@ -107,17 +108,43 @@ const runJob = async ({ screen, width, theme }) => {
         } else if (metrics.header) {
             record(id, 'header-present', null, `h=${metrics.header.height}`)
         }
+        for (const assertion of assertions) record(id, assertion.check, assertion.pass, assertion.detail)
+        const lines = metrics.lines
+        if (screen.hasHeader && lines && width >= 768) {
+            const brandOk = !!lines.brand && Math.abs(lines.brand.right - RAIL_WIDTH) <= 0.5 && lines.brand.borderEnd === 1
+            const treeOk = !screen.isWorkbench || !lines.tree || (Math.abs(lines.tree.right - RAIL_WIDTH) <= 0.5 && lines.tree.borderEnd === 1)
+            record(id, 'vline-x256', brandOk && treeOk, `brand=${lines.brand ? `${lines.brand.right.toFixed(1)}/b${lines.brand.borderEnd}` : 'none'} tree=${lines.tree ? `${lines.tree.right.toFixed(1)}/b${lines.tree.borderEnd}` : 'none'}`)
+        }
         if (screen.isWorkbench) {
             record(id, 'workbench-no-doc-scroll', metrics.docScrollY <= 0, `scrollHeight-clientHeight=${metrics.docScrollY}px`)
-            const bottoms = bars.bars.map((bar) => bar.bottom)
-            const spread = bottoms.length ? Math.max(...bottoms) - Math.min(...bottoms) : 0
-            record(id, 'bar-bottoms-aligned', bottoms.length >= 2 ? spread <= 0.5 : null, `bars=${bottoms.length} spread=${spread.toFixed(2)} headerBottom=${bars.headerBottom?.toFixed(1)} ${bars.bars.map((bar) => `${bar.label}@${bar.bottom.toFixed(1)}`).join(' ')}`)
+            const bars = lines?.bars ?? []
+            const expectedCount = 1 + (width >= 768 ? 1 : 0) + (lines?.rail ? 1 : 0)
+            const misplaced = bars.filter((bar) => Math.abs(bar.bottom - lines.expectedBarBottom) > 0.5 || bar.borderBottom !== 1)
+            record(
+                id,
+                'hline-y84',
+                bars.length >= expectedCount && misplaced.length === 0,
+                `expected y=${lines?.expectedBarBottom?.toFixed(1)} bars=${bars.length}/${expectedCount} ${bars.map((bar) => `${bar.label}@${bar.bottom.toFixed(1)}/b${bar.borderBottom}`).join(' ')}`,
+            )
+            if (lines?.rail)
+                record(
+                    id,
+                    'rail-line',
+                    Math.abs(lines.rail.left - (lines.viewportWidth - CONTEXT_PANEL_WIDTH)) <= 0.5 && Math.abs(lines.rail.width - CONTEXT_PANEL_WIDTH) <= 0.5 && lines.rail.borderStart === 1,
+                    `left=${lines.rail.left.toFixed(1)} width=${lines.rail.width.toFixed(1)} border-s=${lines.rail.borderStart} viewport=${lines.viewportWidth}`,
+                )
+            const collapsed = metrics.scrollViewports.filter((viewport) => viewport.height < viewport.parentHeight - 1 || viewport.height === 0)
+            record(id, 'scroll-viewports', collapsed.length === 0, metrics.scrollViewports.map((viewport) => `${viewport.owner} h=${viewport.height}/${viewport.parentHeight} sh=${viewport.scrollHeight}${viewport.isScrollable ? ' scrollable' : ''}`).join(' | '))
         }
-        record(id, 'radius>2', metrics.radius.length === 0, metrics.radius.join(' | '))
-        if (metrics.overlayRadius.length) record(id, 'radius>2-in-overlay', null, metrics.overlayRadius.join(' | '))
-        record(id, 'weight>=700', metrics.weight.length === 0, metrics.weight.join(' | '))
-        record(id, 'shadow-outside-overlay', metrics.shadow.length === 0, metrics.shadow.join(' | '))
+        record(id, 'radius', metrics.radius.length === 0, metrics.radius.join(' | '))
+        record(id, 'weight>600', metrics.weight.length === 0, metrics.weight.join(' | '))
+        record(id, 'shadow-elevation', metrics.shadow.length === 0, metrics.shadow.join(' | '))
+        if (metrics.shadowAllowed.length) record(id, 'shadow-on-floating', null, metrics.shadowAllowed.join(' | '))
+        record(id, 'ring-1px', metrics.ringThick.length === 0, metrics.ringThick.join(' | '))
+        if (metrics.rings.length) record(id, 'ring-lines', null, metrics.rings.join(' | '))
+        if (metrics.scrollersX.length) record(id, 'scroll-x-containers', null, metrics.scrollersX.join(' | '))
         record(id, 'double-border', metrics.doubleBorders.length === 0, metrics.doubleBorders.join(' | '))
+        if (metrics.scrollCoincidentBorders.length) record(id, 'scroll-coincident-borders', null, metrics.scrollCoincidentBorders.join(' | '))
         if (touch) {
             record(id, 'touch-target>=44', touch.pointerCoarse ? touch.tooSmall.length === 0 : false, `${touch.pointerCoarse ? '' : 'pointer:coarse NOT matched | '}checked=${touch.checked} ${touch.tooSmall.join(' | ')}`)
             record(id, 'touch-centers>=44', touch.crowded.length === 0, touch.crowded.join(' | '))
@@ -133,7 +160,7 @@ const runJob = async ({ screen, width, theme }) => {
         record(id, 'api-only-localhost', blockedApi.length === 0, blockedApi.map((item) => `${item.host}${item.path}`).join(' | '))
         const blockedHosts = [...new Set(context.qa.blocked.map((item) => `${item.host}(${item.type})`))]
         if (blockedHosts.length) record(id, 'blocked-external', null, blockedHosts.join(' '))
-        raw.push({ id, ms: Date.now() - started, console: messages, bars, touch, blocked: context.qa.blocked, apiHosts: [...new Set(context.qa.apiRequests.map((item) => item.host))], ...metrics })
+        raw.push({ id, ms: Date.now() - started, console: messages, assertions, touch, blocked: context.qa.blocked, apiHosts: [...new Set(context.qa.apiRequests.map((item) => item.host))], ...metrics })
     } catch (error) {
         record(id, 'run', false, String(error).split('\n')[0].slice(0, 300))
         await page.screenshot({ path: `${shots}${id}.png`, fullPage: true }).catch(() => {})

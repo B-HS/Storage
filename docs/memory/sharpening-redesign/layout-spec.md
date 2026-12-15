@@ -21,6 +21,29 @@
 
 ---
 
+## 구현 · 리뷰 뒤 달라진 점 (2026-12-15)
+
+이 문서는 구현 전 설계서다. 구현과 리뷰를 거치며 아래가 달라졌고, 다른 곳은 [decisions.md](./decisions.md) 의 "리뷰 단계 결정"(R-1 ~ R-11)이 이 문서보다 우선한다.
+
+| 절 | 설계서 | 지금 코드 |
+| --- | --- | --- |
+| 2-5 | 용량 영역 `px-3 py-2.5` | `h-sub-bar`(40px), 페이지 이동 바와 윗선 정합(R-11) |
+| 2-7 | 브레드크럼은 시작 쪽에 머무름, 크럼 버튼에 `truncate` 직접 | 경로가 바뀌면 끝으로 스크롤, 크럼 버튼은 바 높이의 누르는 영역 + 안쪽 `span.truncate`(R-6). 보기 전환 셀 `md` 이상 40px, 업로드 셀 `min-w-10 px-2`(R-4) |
+| 2-8 | 전송 띠 루트가 live 영역, 목록 `max-h-36` | 머리 줄 요약(`uploadSummary`)만 live, 목록은 `VirtualScroll` 컨테이너(R-5) |
+| 2-10 | 래퍼 `border-t border-s` + 칸 `border-e border-b`, 선택 `ring-1 ring-signal ring-inset` | 칸마다 사방 `border` 를 1px 겹침, 선택 `z-1 border-signal bg-muted`(R-2) |
+| 2-11 | 목록 행 `border-b` | 마지막 행 `last:border-b-0`(R-2) |
+| 2-10 · 2-11 | 한 번 클릭이 선택과 상세를 함께 엶 | 767px 초과에서는 상세를 250ms 뒤에 엶(R-1) |
+| 2-12 | `DragOverlay` `border-ring` | `border-border`, 그림자 없음(V-5) |
+| 2-15 | 대화상자 입력란 `autoFocus` | `onOpenAutoFocus` 로 입력란에 포커스(R-7). 삭제 확인의 머리 · 바닥 이중선 제거(R-9) |
+| 2-18 | 토스트 기본 위치 | 아래 여백 = 서브 바 높이 + 16px(R-3) |
+| 3 | 재시도 버튼의 진행 표시 | TanStack Query v5 가 데이터 없는 오류 쿼리를 다시 가져올 때 상태를 `pending` 으로 되돌려, 재시도 중에는 오류 표시 대신 로딩 골격이 보인다 |
+| 4-1 | 마이페이지에는 `GoToTopRail` 을 두지 않음 | 둔다(R-10) |
+| 4-2 | 기능 칸 `p-5` | `px-6 py-5`(섹션 머리 · CTA · 푸터와 시작 쪽 글자 열 정합) |
+| 5-2 | 마이페이지 두 구역 균등 쌓임 | `lg` 미만 `grid-rows-[auto_minmax(0,1fr)]`(R-10) |
+| 10 | 공용 조각 4개 | `BarIconButton` · `BrandMark` · `BRAND_NAME` · `tree-skeleton` · `grid-skeleton` 추가(R-8, R-11) |
+
+---
+
 ## 0. 전제
 
 ### 0-1. 소비 방식
