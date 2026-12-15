@@ -11,9 +11,16 @@ import { LOCALE_HTML_LANG } from '@shared/constant/locale'
 import { useT } from '@shared/provider/i18n-provider'
 import { getFileIcon } from '@shared/util/file-icon-map'
 import { formatFileSize } from '@shared/util/format-file-size'
+import { cn } from '@shared/util/utils'
 import { DetailRow } from '@/features/storage/detail-row'
 
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+const DATE_OPTIONS = {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+} as const satisfies Intl.DateTimeFormatOptions
 
 type FileDetailBodyProps = {
     detailItem: DriveItem
@@ -56,10 +63,16 @@ const FileDetailBody: FC<FileDetailBodyProps> = ({ detailItem, fullImageUrl, onT
             </div>
             <dl className='flex flex-col'>
                 <DetailRow label={t.detailType} value={typeLabel} />
-                {asset && <DetailRow label={t.detailSize} value={formatFileSize(asset.sizeBytes)} valueClassName='font-mono tabular-nums' />}
-                {asset?.mimeType && <DetailRow label='MIME' value={asset.mimeType} valueClassName='font-mono' />}
                 {asset && (
-                    <div className='flex items-center justify-between gap-3 border-b border-border px-3 py-2'>
+                    <DetailRow
+                        label={t.detailSize}
+                        value={formatFileSize(asset.sizeBytes)}
+                        valueClassName={cn('font-mono tabular-nums', asset.sizeBytes === 0 && 'text-muted-foreground')}
+                    />
+                )}
+                {asset?.mimeType && <DetailRow label='MIME' value={asset.mimeType} />}
+                {asset && (
+                    <div className='grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 border-b border-border px-3 py-1.5'>
                         <dt>
                             <Label htmlFor={publicSwitchId} className='text-2xs text-muted-foreground'>
                                 {t.togglePublic}

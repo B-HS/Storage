@@ -1,4 +1,5 @@
 export const DOUBLE_CLICK_GAP_MS = 250
+export const TREE_ASSET_LIMIT = 100
 export const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico'])
 export const THUMBNAIL_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp'])
 

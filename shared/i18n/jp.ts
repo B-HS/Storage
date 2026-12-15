@@ -167,5 +167,7 @@ export const jp: TranslationKeys = {
     uploadPending: '待機中',
     clearCompleted: '完了項目を消去',
     removeUploadItem: (name) => `${name}を一覧から削除`,
+    uploadSummary: (finished, total, failed) =>
+        failed > 0 ? `アップロード ${finished}/${total} · 失敗 ${failed}` : `アップロード ${finished}/${total}`,
     visibilityUpdated: '公開設定を変更しました。',
 }

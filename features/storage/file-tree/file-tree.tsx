@@ -3,7 +3,6 @@
 import type { FC } from 'react'
 import { FolderPlusIcon, HouseIcon } from '@phosphor-icons/react'
 import { Button } from '@sharpening/shadcn/components/button'
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
 import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
 import type { DriveAsset, DriveFolder, DriveQuota } from '@entities/drive/type'
 import { useT } from '@shared/provider/i18n-provider'
@@ -13,11 +12,7 @@ import { cn } from '@shared/util/utils'
 import { TreeNode } from '@/features/storage/file-tree/tree-node'
 import { TreeFileNode } from '@/features/storage/file-tree/tree-file-node'
 import { QuotaBar } from '@/features/storage/file-tree/quota-bar'
-import { getTreeIndentPx } from '@/features/storage/file-tree/tree-indent'
-
-const TREE_SKELETON_ROW_COUNT = 6
-const TREE_SKELETON_DEPTH_CYCLE = 3
-const TREE_SKELETON_LABEL_WIDTHS = ['w-20', 'w-14'] as const
+import { TreeSkeleton } from '@/features/storage/file-tree/tree-skeleton'
 
 type FileTreeProps = {
     userId: string
@@ -26,11 +21,12 @@ type FileTreeProps = {
     quota?: DriveQuota | null
     isLoading: boolean
     isError: boolean
+    isRetrying: boolean
     onRetry: () => void
     onCreateFolder: () => void
 }
 
-const FileTree: FC<FileTreeProps> = ({ userId, folders, assets, quota, isLoading, isError, onRetry, onCreateFolder }) => {
+const FileTree: FC<FileTreeProps> = ({ userId, folders, assets, quota, isLoading, isError, isRetrying, onRetry, onCreateFolder }) => {
     const { t } = useT()
     const { currentFolderId, setCurrentFolderId } = useStorageStore()
     const isRoot = currentFolderId === null
@@ -39,16 +35,7 @@ const FileTree: FC<FileTreeProps> = ({ userId, folders, assets, quota, isLoading
         if (isLoading) {
             return (
                 <div role='status' aria-busy='true' aria-label={t.loading} className='py-1'>
-                    {Array.from({ length: TREE_SKELETON_ROW_COUNT }, (_, index) => (
-                        <div
-                            key={index}
-                            style={{ paddingInlineStart: `${getTreeIndentPx(index % TREE_SKELETON_DEPTH_CYCLE)}px` }}
-                            className='flex h-8 items-center gap-1.5 pe-2'>
-                            <Skeleton className='size-3 shrink-0' />
-                            <Skeleton className='size-4 shrink-0' />
-                            <Skeleton className={cn('h-3', TREE_SKELETON_LABEL_WIDTHS[index % TREE_SKELETON_LABEL_WIDTHS.length])} />
-                        </div>
-                    ))}
+                    <TreeSkeleton />
                 </div>
             )
         }
@@ -61,6 +48,7 @@ const FileTree: FC<FileTreeProps> = ({ userId, folders, assets, quota, isLoading
                     retryLabel={t.retry}
                     loadingLabel={t.loading}
                     onRetry={onRetry}
+                    isRetrying={isRetrying}
                     className='p-2'
                 />
             )

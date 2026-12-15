@@ -1,22 +1,18 @@
 'use client'
 
-import type { FC, ReactNode } from 'react'
+import type { FC } from 'react'
 import { DownloadSimpleIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
 import { toast } from 'sonner'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId } from '@entities/drive/util'
 import { downloadAsset } from '@entities/drive/download'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore } from '@shared/store/storage-store'
-import { cn } from '@shared/util/utils'
+import { BarIconButton } from '@shared/ui/bar-icon-button'
 
 type ActionBarProps = {
     items: DriveItem[]
 }
-
-const BAR_CELL_CLASS = 'border-s border-border'
 
 const ActionBar: FC<ActionBarProps> = ({ items }) => {
     const { selectedIds, clearSelection, setDeleteTarget, setRenameTarget } = useStorageStore()
@@ -35,26 +31,22 @@ const ActionBar: FC<ActionBarProps> = ({ items }) => {
         })
     }
 
-    const renderBarAction = (label: string, icon: ReactNode, onClick: () => void, className?: string) => (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button type='button' variant='ghost' size='bar-icon' aria-label={label} onClick={onClick} className={cn(BAR_CELL_CLASS, className)}>
-                    {icon}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-    )
-
     return (
         <div className='flex shrink-0 items-stretch'>
-            <span className={cn('flex items-center px-3 text-2xs font-medium tabular-nums', BAR_CELL_CLASS)}>
+            <span className='flex items-center border-s border-border px-3 text-2xs font-medium tabular-nums'>
                 {t.selectedCount(selectedIds.size)}
             </span>
-            {renderBarAction(t.deselect, <XIcon aria-hidden='true' />, clearSelection)}
-            {renderBarAction(t.download, <DownloadSimpleIcon aria-hidden='true' />, handleDownload)}
-            {isSingle && renderBarAction(t.rename, <PencilSimpleIcon aria-hidden='true' />, () => setRenameTarget(selectedItems[0]))}
-            {renderBarAction(t.delete, <TrashIcon aria-hidden='true' />, () => setDeleteTarget(selectedItems), 'text-destructive')}
+            <BarIconButton label={t.deselect} icon={<XIcon aria-hidden='true' />} onClick={clearSelection} />
+            <BarIconButton label={t.download} icon={<DownloadSimpleIcon aria-hidden='true' />} onClick={handleDownload} />
+            {isSingle && (
+                <BarIconButton label={t.rename} icon={<PencilSimpleIcon aria-hidden='true' />} onClick={() => setRenameTarget(selectedItems[0])} />
+            )}
+            <BarIconButton
+                label={t.delete}
+                icon={<TrashIcon aria-hidden='true' />}
+                onClick={() => setDeleteTarget(selectedItems)}
+                className='text-destructive'
+            />
         </div>
     )
 }

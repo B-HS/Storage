@@ -5,6 +5,7 @@ import { CheckCircleIcon, WarningCircleIcon, XCircleIcon, XIcon } from '@phospho
 import { Button } from '@sharpening/shadcn/components/button'
 import { Progress } from '@sharpening/shadcn/components/progress'
 import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore } from '@shared/store/storage-store'
 import { cn } from '@shared/util/utils'
@@ -22,6 +23,8 @@ const TransferPanel = () => {
     if (uploadQueue.length === 0 && deleteProgress === null) return null
 
     const hasCompleted = uploadQueue.some((item) => item.status === 'done')
+    const finishedUploadCount = uploadQueue.filter((item) => item.status === 'done' || item.status === 'error').length
+    const failedUploadCount = uploadQueue.filter((item) => item.status === 'error').length
     const isDeleteDone = deleteProgress !== null && deleteProgress.current === deleteProgress.total
     const hasDeleteFailure = isDeleteDone && deleteProgress.failed > 0
 
@@ -77,8 +80,8 @@ const TransferPanel = () => {
             {uploadQueue.length > 0 && (
                 <div className={cn('flex flex-col', deleteProgress && 'border-t border-border')}>
                     <div className='flex h-9 items-stretch'>
-                        <span role='status' className='flex min-w-0 flex-1 items-center ps-3 text-xs font-medium'>
-                            {t.upload}
+                        <span role='status' className='flex min-w-0 flex-1 items-center ps-3 text-xs font-medium tabular-nums'>
+                            {t.uploadSummary(finishedUploadCount, uploadQueue.length, failedUploadCount)}
                         </span>
                         {hasCompleted && (
                             <Button type='button' variant='ghost' size='bar-sm' onClick={clearCompletedUploads} className='border-s border-border'>
@@ -86,31 +89,33 @@ const TransferPanel = () => {
                             </Button>
                         )}
                     </div>
-                    <ul className='max-h-36 overflow-y-auto border-t border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
-                        {uploadQueue.map((item) => (
-                            <li key={item.id} className='flex flex-col border-b border-border last:border-b-0'>
-                                <div className='flex h-9 items-stretch'>
-                                    <span className='flex w-8 shrink-0 items-center justify-center'>{renderUploadIcon(item)}</span>
-                                    <span className='flex min-w-0 flex-1 items-center pe-3 text-xs'>
-                                        <span className='truncate leading-normal'>{item.fileName}</span>
-                                    </span>
-                                    {renderUploadStatus(item)}
-                                    {(item.status === 'done' || item.status === 'error') && (
-                                        <Button
-                                            type='button'
-                                            variant='ghost'
-                                            size='bar-icon'
-                                            aria-label={t.removeUploadItem(item.fileName)}
-                                            onClick={() => removeUpload(item.id)}
-                                            className='border-s border-border'>
-                                            <XIcon aria-hidden='true' />
-                                        </Button>
-                                    )}
-                                </div>
-                                {item.status === 'uploading' && <Progress value={item.progress} aria-label={item.fileName} className='h-1' />}
-                            </li>
-                        ))}
-                    </ul>
+                    <VirtualScroll mode='container' className='border-t border-border' viewportClassName='max-h-[9.25rem]'>
+                        <ul>
+                            {uploadQueue.map((item) => (
+                                <li key={item.id} className='flex flex-col border-b border-border last:border-b-0'>
+                                    <div className='flex h-9 items-stretch'>
+                                        <span className='flex w-8 shrink-0 items-center justify-center'>{renderUploadIcon(item)}</span>
+                                        <span className='flex min-w-0 flex-1 items-center pe-3 text-xs'>
+                                            <span className='truncate leading-normal'>{item.fileName}</span>
+                                        </span>
+                                        {renderUploadStatus(item)}
+                                        {(item.status === 'done' || item.status === 'error') && (
+                                            <Button
+                                                type='button'
+                                                variant='ghost'
+                                                size='bar-icon'
+                                                aria-label={t.removeUploadItem(item.fileName)}
+                                                onClick={() => removeUpload(item.id)}
+                                                className='border-s border-border'>
+                                                <XIcon aria-hidden='true' />
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {item.status === 'uploading' && <Progress value={item.progress} aria-label={item.fileName} className='h-1' />}
+                                </li>
+                            ))}
+                        </ul>
+                    </VirtualScroll>
                 </div>
             )}
         </div>

@@ -1,7 +1,6 @@
 'use client'
 
 import type { FC } from 'react'
-import { useT } from '@shared/provider/i18n-provider'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,6 +11,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@sharpening/shadcn/components/alert-dialog'
+import { useT } from '@shared/provider/i18n-provider'
 
 type DeleteConfirmDialogProps = {
     open: boolean
@@ -26,7 +26,7 @@ const DeleteConfirmDialog: FC<DeleteConfirmDialogProps> = ({ open, name, onConfi
     return (
         <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
             <AlertDialogContent>
-                <AlertDialogHeader>
+                <AlertDialogHeader className='border-b-0'>
                     <AlertDialogTitle>{t.deleteConfirmTitle}</AlertDialogTitle>
                     <AlertDialogDescription>{t.deleteConfirmDescription(name)}</AlertDialogDescription>
                 </AlertDialogHeader>

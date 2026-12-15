@@ -32,7 +32,7 @@ const FeatureSection = () => {
             </div>
             <ul className='grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-6'>
                 {FEATURES.map((feature) => (
-                    <li key={feature.titleKey} className='flex flex-col gap-2 bg-card p-5'>
+                    <li key={feature.titleKey} className='flex flex-col gap-2 bg-card px-6 py-5'>
                         <feature.icon aria-hidden='true' weight='duotone' className='size-5 text-muted-foreground' />
                         <h3 className='text-sm font-semibold'>{t[feature.titleKey]}</h3>
                         <p className='text-xs leading-relaxed text-muted-foreground'>{t[feature.descKey]}</p>

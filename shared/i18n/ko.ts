@@ -167,5 +167,6 @@ export const ko: TranslationKeys = {
     uploadPending: '대기 중',
     clearCompleted: '완료 항목 지우기',
     removeUploadItem: (name) => `${name} 목록에서 지우기`,
+    uploadSummary: (finished, total, failed) => (failed > 0 ? `업로드 ${finished}/${total} · 실패 ${failed}` : `업로드 ${finished}/${total}`),
     visibilityUpdated: '공개 설정이 변경되었습니다.',
 }

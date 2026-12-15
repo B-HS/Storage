@@ -26,7 +26,9 @@ import {
 } from '@entities/drive/query'
 import { uploadFileWithProgress, validateBeforeUpload } from '@entities/drive/upload'
 import type { TranslationKeys } from '@shared/i18n/type'
+import { TREE_ASSET_LIMIT } from '@shared/constant/storage'
 import { useKeyboardShortcut } from '@shared/hook/use-keyboard-shortcut'
+import { useIsMobile } from '@shared/hook/use-media-query'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore } from '@shared/store/storage-store'
 import { CloseBarButton } from '@shared/ui/close-bar-button'
@@ -54,7 +56,6 @@ type StorageLayoutProps = {
 
 const DELETE_PROGRESS_CLEAR_DELAY_MS = 2000
 const MAX_CONCURRENT_UPLOADS = 5
-const TREE_ASSET_LIMIT = 100
 const CONTENT_ASSET_LIMIT = 20
 const DRAG_ACTIVATION_DISTANCE_PX = 8
 const TOUCH_ACTIVATION_DELAY_MS = 200
@@ -73,6 +74,9 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
     const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
     const [isTreeSheetOpen, setIsTreeSheetOpen] = useState(false)
     const [dragItem, setDragItem] = useState<DriveItem | null>(null)
+
+    const isMobile = useIsMobile()
+    if (isTreeSheetOpen && !isMobile) setIsTreeSheetOpen(false)
 
     const store = useStorageStore()
     const {
@@ -110,12 +114,14 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
         data: treeFolders = [],
         isLoading: isTreeFoldersLoading,
         isLoadingError: isTreeFoldersError,
+        isFetching: isTreeFoldersFetching,
         refetch: refetchTreeFolders,
     } = useFolderList(userId)
     const {
         data: treeAssets,
         isLoading: isTreeAssetsLoading,
         isLoadingError: isTreeAssetsError,
+        isFetching: isTreeAssetsFetching,
         refetch: refetchTreeAssets,
     } = useAssetList(userId, { folderId: 'root', page: 1, limit: TREE_ASSET_LIMIT, sort: 'name', order: 'asc' })
 
@@ -219,7 +225,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
     const breadcrumb = folderDetail?.breadcrumb ?? []
     const contentAssets = contentAssetResult?.data ?? []
     const pagination = contentAssetResult?.pagination
-    const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : 1
+    const totalPages = pagination ? Math.ceil(pagination.total / pagination.limit) : page
     const hasPagination = totalPages > 1 || page > 1
 
     const isTreeLoading = isTreeFoldersLoading || isTreeAssetsLoading
@@ -337,6 +343,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
             quota={quota}
             isLoading={isTreeLoading}
             isError={isTreeError}
+            isRetrying={isTreeFoldersFetching || isTreeAssetsFetching}
             onRetry={handleTreeRetry}
             onCreateFolder={() => setIsCreateFolderOpen(true)}
         />
@@ -360,6 +367,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
                 </aside>
 
                 <section aria-label={t.myStorage} className='@container/content flex min-w-0 flex-1 flex-col'>
+                    <h1 className='sr-only'>{t.myStorage}</h1>
                     <div className='flex h-sub-bar shrink-0 items-stretch border-b border-border bg-background'>
                         <Button
                             type='button'
@@ -395,7 +403,7 @@ const StorageLayout: FC<StorageLayoutProps> = ({ userId }) => {
                 )}
             </div>
 
-            <Sheet open={isTreeSheetOpen} onOpenChange={setIsTreeSheetOpen}>
+            <Sheet open={isTreeSheetOpen && isMobile} onOpenChange={setIsTreeSheetOpen}>
                 <SheetContent
                     side='left'
                     hasCloseButton={false}

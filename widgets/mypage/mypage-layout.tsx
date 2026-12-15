@@ -1,9 +1,10 @@
 'use client'
 
-import { MyPageLoading } from '@/features/mypage/mypage-loading'
-import { ProfileCard } from '@/features/mypage/profile-card'
+import { GoToTopRail } from '@sharpening/shadcn/components/go-to-top'
 import { useAuth } from '@shared/provider/auth-provider'
 import { useT } from '@shared/provider/i18n-provider'
+import { MyPageLoading } from '@/features/mypage/mypage-loading'
+import { ProfileCard } from '@/features/mypage/profile-card'
 
 const MyPageLayout = () => {
     const { user, isLoading } = useAuth()
@@ -17,6 +18,7 @@ const MyPageLayout = () => {
                 <h1 className='truncate text-sm leading-normal font-semibold'>{t.myPage}</h1>
             </div>
             {user && <ProfileCard key={user.id} />}
+            <GoToTopRail />
         </div>
     )
 }

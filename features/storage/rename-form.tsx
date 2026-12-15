@@ -1,6 +1,6 @@
 'use client'
 
-import { type FC, useState } from 'react'
+import { type FC, type RefObject, useState } from 'react'
 import { Button } from '@sharpening/shadcn/components/button'
 import { DialogFooter } from '@sharpening/shadcn/components/dialog'
 import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
@@ -10,12 +10,13 @@ import { useT } from '@shared/provider/i18n-provider'
 
 type RenameFormProps = {
     initialName: string
+    inputRef: RefObject<HTMLInputElement | null>
     onSave: (name: string) => void
     onCancel: () => void
     isPending?: boolean
 }
 
-const RenameForm: FC<RenameFormProps> = ({ initialName, onSave, onCancel, isPending }) => {
+const RenameForm: FC<RenameFormProps> = ({ initialName, inputRef, onSave, onCancel, isPending }) => {
     const [name, setName] = useState(initialName)
     const { t } = useT()
 
@@ -25,11 +26,11 @@ const RenameForm: FC<RenameFormProps> = ({ initialName, onSave, onCancel, isPend
                 <Field>
                     <FieldLabel htmlFor='rename-input'>{t.newName}</FieldLabel>
                     <Input
+                        ref={inputRef}
                         id='rename-input'
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && onSave(name)}
-                        autoFocus
                     />
                 </Field>
             </div>

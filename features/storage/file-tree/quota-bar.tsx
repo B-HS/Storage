@@ -34,7 +34,7 @@ const QuotaBar: FC<QuotaBarProps> = ({ quota }) => {
     const labelId = useId()
 
     return (
-        <div className='flex shrink-0 flex-col gap-1.5 border-t border-sidebar-border px-3 py-2.5'>
+        <div className='flex h-sub-bar shrink-0 flex-col justify-center gap-1.5 border-t border-sidebar-border px-3'>
             <div className='flex items-baseline justify-between gap-2 text-2xs'>
                 <span id={labelId} className='truncate font-mono text-muted-foreground tabular-nums'>
                     {formatFileSize(quota.used)} / {formatFileSize(quota.total)}

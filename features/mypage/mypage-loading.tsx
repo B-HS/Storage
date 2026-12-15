@@ -6,7 +6,7 @@ const MyPageLoading = () => {
             <div className='flex h-sub-bar shrink-0 items-center border-b border-border px-4'>
                 <Skeleton className='h-3.5 w-20' />
             </div>
-            <div className='grid flex-1 grid-cols-1 gap-px bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+            <div className='grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-px lg:grid-rows-1 bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
                 <div className='flex flex-col items-center justify-center gap-3 bg-card p-8'>
                     <Skeleton className='size-16' />
                     <div className='flex flex-col items-center gap-1'>

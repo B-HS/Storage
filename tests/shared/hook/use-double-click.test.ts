@@ -52,4 +52,57 @@ describe('useDoubleClick', () => {
         expect(onSingleClick).toHaveBeenCalledTimes(2)
         expect(onDoubleClick).not.toHaveBeenCalled()
     })
+
+    test('단일 클릭이면 gap 뒤에 onDeferredSingleClick이 한 번 호출된다', async () => {
+        const onSingleClick = mock()
+        const onDeferredSingleClick = mock()
+        const onDoubleClick = mock()
+
+        const { result } = renderHook(() => useDoubleClick({ onSingleClick, onDeferredSingleClick, onDoubleClick, gap: 50 }))
+
+        act(() => {
+            result.current.onClick()
+        })
+
+        expect(onSingleClick).toHaveBeenCalledTimes(1)
+        expect(onDeferredSingleClick).not.toHaveBeenCalled()
+
+        await new Promise((r) => setTimeout(r, 100))
+
+        expect(onDeferredSingleClick).toHaveBeenCalledTimes(1)
+        expect(onDoubleClick).not.toHaveBeenCalled()
+    })
+
+    test('더블클릭이면 onDeferredSingleClick이 호출되지 않는다', async () => {
+        const onSingleClick = mock()
+        const onDeferredSingleClick = mock()
+        const onDoubleClick = mock()
+
+        const { result } = renderHook(() => useDoubleClick({ onSingleClick, onDeferredSingleClick, onDoubleClick, gap: 50 }))
+
+        act(() => {
+            result.current.onClick()
+            result.current.onClick()
+        })
+
+        await new Promise((r) => setTimeout(r, 100))
+
+        expect(onDoubleClick).toHaveBeenCalledTimes(1)
+        expect(onDeferredSingleClick).not.toHaveBeenCalled()
+    })
+
+    test('언마운트하면 남은 onDeferredSingleClick이 호출되지 않는다', async () => {
+        const onDeferredSingleClick = mock()
+
+        const { result, unmount } = renderHook(() => useDoubleClick({ onDeferredSingleClick, gap: 50 }))
+
+        act(() => {
+            result.current.onClick()
+        })
+        unmount()
+
+        await new Promise((r) => setTimeout(r, 100))
+
+        expect(onDeferredSingleClick).not.toHaveBeenCalled()
+    })
 })

@@ -40,7 +40,7 @@ const ProfileCard = () => {
     }
 
     return (
-        <div className='grid flex-1 grid-cols-1 gap-px bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
+        <div className='grid flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-px lg:grid-rows-1 bg-border lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
             <section aria-labelledby={nameId} className='flex flex-col items-center justify-center gap-3 bg-card p-8 text-center'>
                 <Avatar className='size-16'>
                     <AvatarImage src={user.image ?? undefined} alt='' />
@@ -73,7 +73,7 @@ const ProfileCard = () => {
                     </div>
                 </div>
                 <div className='flex justify-end border-t border-border bg-muted/35 p-3'>
-                    <Button onClick={handleSave} disabled={!isDirty || isPending}>
+                    <Button onClick={handleSave} disabled={!isDirty || !name.trim() || isPending}>
                         {isPending && <Spinner label={t.loading} className='size-3.5 text-current' />}
                         {t.save}
                     </Button>

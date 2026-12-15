@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { useAuth } from '@shared/provider/auth-provider'
+import { BrandMark } from '@shared/ui/brand-mark'
 import { LocaleDropdown } from '@/features/header/locale-dropdown'
 import { ThemeCycleButton } from '@/features/header/theme-cycle-button'
 import { UserDropdown } from '@/features/header/user-dropdown'
 
-const UTILITY_CELL_CLASS = 'border-s border-border'
+const UTILITY_CELL_CLASS = 'border-s border-border data-[state=open]:bg-muted/60'
 
 const AppHeader = () => {
     const { user, isLoading } = useAuth()
@@ -24,12 +25,7 @@ const AppHeader = () => {
             <Link
                 href='/'
                 className='inline-flex h-full shrink-0 items-center gap-2 border-e border-border px-3 text-xs leading-none font-semibold tracking-tight text-foreground transition-colors outline-none hover:bg-muted/60 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring md:w-rail'>
-                <span
-                    aria-hidden='true'
-                    className='inline-flex size-5 shrink-0 items-center justify-center bg-foreground font-mono text-2xs font-semibold text-background'>
-                    B
-                </span>
-                <span>Storage</span>
+                <BrandMark />
             </Link>
             <div className='flex h-full shrink-0 items-stretch'>
                 <ThemeCycleButton className={UTILITY_CELL_CLASS} />

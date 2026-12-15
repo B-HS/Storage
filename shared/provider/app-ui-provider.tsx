@@ -8,6 +8,7 @@ import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
 import { useT } from '@shared/provider/i18n-provider'
 
 const TOOLTIP_DELAY_MS = 200
+const TOAST_OFFSET = { bottom: 'calc(var(--sp-dim-sub-bar-height) + 16px)' }
 
 const AppUiProvider: FC<PropsWithChildren> = ({ children }) => {
     const { t } = useT()
@@ -17,7 +18,7 @@ const AppUiProvider: FC<PropsWithChildren> = ({ children }) => {
             {children}
             <VirtualScroll mode='window' />
             <GoToTop ariaLabel={t.goToTop} />
-            <Toaster />
+            <Toaster offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
         </TooltipProvider>
     )
 }

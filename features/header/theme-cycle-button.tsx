@@ -1,11 +1,12 @@
 'use client'
 
-import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
-import { useTheme } from 'next-themes'
 import { useSyncExternalStore, type FC } from 'react'
+import { useTheme } from 'next-themes'
+import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { Button } from '@sharpening/shadcn/components/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
 import { useT } from '@shared/provider/i18n-provider'
+import { BarIconButton } from '@shared/ui/bar-icon-button'
+import { cn } from '@shared/util/utils'
 
 const THEME_CYCLE = ['light', 'dark', 'system'] as const
 
@@ -36,7 +37,7 @@ const ThemeCycleButton: FC<ThemeCycleButtonProps> = ({ className }) => {
 
     if (!isMounted) {
         return (
-            <Button type='button' variant='ghost' size='bar-icon' disabled aria-label={t.theme} className={className}>
+            <Button type='button' variant='ghost' size='bar-icon' disabled aria-label={t.theme} className={cn(className, 'disabled:opacity-100')}>
                 <span aria-hidden='true' className='size-3.5' />
             </Button>
         )
@@ -48,16 +49,7 @@ const ThemeCycleButton: FC<ThemeCycleButtonProps> = ({ className }) => {
     const label = t.themeCycleLabel(themeNames[current], themeNames[next])
     const CurrentIcon = THEME_ICONS[current]
 
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button type='button' variant='ghost' size='bar-icon' aria-label={label} onClick={() => setTheme(next)} className={className}>
-                    <CurrentIcon aria-hidden='true' />
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-    )
+    return <BarIconButton label={label} icon={<CurrentIcon aria-hidden='true' />} onClick={() => setTheme(next)} className={className} />
 }
 
 export { ThemeCycleButton }

@@ -167,5 +167,6 @@ export const en: TranslationKeys = {
     uploadPending: 'Waiting',
     clearCompleted: 'Clear completed',
     removeUploadItem: (name) => `Remove ${name} from list`,
+    uploadSummary: (finished, total, failed) => (failed > 0 ? `Upload ${finished}/${total} · ${failed} failed` : `Upload ${finished}/${total}`),
     visibilityUpdated: 'Visibility updated.',
 }

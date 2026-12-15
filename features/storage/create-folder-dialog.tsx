@@ -1,6 +1,6 @@
 'use client'
 
-import { type FC, useState } from 'react'
+import { type FC, useRef, useState } from 'react'
 import { Button } from '@sharpening/shadcn/components/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
 import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
@@ -17,6 +17,7 @@ type CreateFolderDialogProps = {
 }
 
 const CreateFolderDialog: FC<CreateFolderDialogProps> = ({ open, onOpenChange, onConfirm, isPending }) => {
+    const inputRef = useRef<HTMLInputElement>(null)
     const [name, setName] = useState('')
     const { t } = useT()
 
@@ -34,7 +35,12 @@ const CreateFolderDialog: FC<CreateFolderDialogProps> = ({ open, onOpenChange, o
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent hasCloseButton={false}>
+            <DialogContent
+                hasCloseButton={false}
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault()
+                    inputRef.current?.focus()
+                }}>
                 <DialogHeader className='h-sub-bar flex-row items-center justify-between gap-2 py-0 ps-4 pe-0'>
                     <DialogTitle className='min-w-0 truncate'>{t.newFolderTitle}</DialogTitle>
                     <DialogDescription className='sr-only'>{t.folderName}</DialogDescription>
@@ -46,17 +52,17 @@ const CreateFolderDialog: FC<CreateFolderDialogProps> = ({ open, onOpenChange, o
                     <Field>
                         <FieldLabel htmlFor='folder-name-input'>{t.folderName}</FieldLabel>
                         <Input
+                            ref={inputRef}
                             id='folder-name-input'
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
                             placeholder={t.newFolder}
-                            autoFocus
                         />
                     </Field>
                 </div>
                 <DialogFooter>
-                    <Button variant='ghost' onClick={() => onOpenChange(false)}>
+                    <Button variant='ghost' onClick={() => handleOpenChange(false)}>
                         {t.cancel}
                     </Button>
                     <Button onClick={handleSubmit} disabled={!name.trim() || isPending}>

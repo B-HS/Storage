@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { getSession } from '@entities/auth/api'
 import { folderListOptions, assetListOptions, quotaOptions } from '@entities/drive/query-options'
+import { TREE_ASSET_LIMIT } from '@shared/constant/storage'
 import { StorageLayout } from '@widgets/storage/storage-layout'
 
 const StorageContent = async () => {
@@ -14,7 +15,7 @@ const StorageContent = async () => {
 
     await Promise.all([
         queryClient.prefetchQuery(folderListOptions(user.id)),
-        queryClient.prefetchQuery(assetListOptions(user.id, { folderId: 'root', page: 1, limit: 100, sort: 'created', order: 'desc' })),
+        queryClient.prefetchQuery(assetListOptions(user.id, { folderId: 'root', page: 1, limit: TREE_ASSET_LIMIT, sort: 'created', order: 'desc' })),
         queryClient.prefetchQuery(quotaOptions(user.id)),
     ])
 

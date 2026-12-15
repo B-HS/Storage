@@ -1,8 +1,8 @@
 'use client'
 
-import { HardDrivesIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
-import type { FC } from 'react'
+import { type FC, useId } from 'react'
+import { HardDrivesIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@sharpening/shadcn/components/avatar'
 import { Button } from '@sharpening/shadcn/components/button'
 import {
@@ -27,6 +27,7 @@ type UserDropdownProps = {
 const UserDropdown: FC<UserDropdownProps> = ({ className }) => {
     const { user, logout } = useAuth()
     const { t, locale, setLocale } = useT()
+    const languageLabelId = useId()
 
     if (!user) return null
 
@@ -67,8 +68,11 @@ const UserDropdown: FC<UserDropdownProps> = ({ className }) => {
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isValidLocale(value) && setLocale(value)}>
+                <DropdownMenuLabel id={languageLabelId}>{t.language}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                    aria-labelledby={languageLabelId}
+                    value={locale}
+                    onValueChange={(value) => isValidLocale(value) && setLocale(value)}>
                     {SUPPORTED_LOCALES.map((option) => (
                         <DropdownMenuRadioItem key={option} value={option} lang={LOCALE_HTML_LANG[option]}>
                             {LOCALE_LABELS[option]}

@@ -1,8 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Skeleton } from '@sharpening/shadcn/components/skeleton'
 import { Spinner } from '@sharpening/shadcn/components/spinner'
 import { getAssetDetail } from '@entities/drive/api'
 import { useT } from '@shared/provider/i18n-provider'
@@ -14,18 +16,25 @@ const PREVIEW_HEIGHT = 800
 
 const ImagePreview = () => {
     const { previewAsset, setPreview } = useStorageStore()
+    const [shownAsset, setShownAsset] = useState(previewAsset)
     const { t } = useT()
 
+    if (previewAsset !== null && previewAsset !== shownAsset) setShownAsset(previewAsset)
+
     const { data: detail, isLoading } = useQuery({
-        queryKey: ['drive', 'preview', previewAsset?.id],
-        queryFn: () => getAssetDetail(previewAsset!.id),
+        queryKey: ['drive', 'preview', shownAsset?.id],
+        queryFn: () => (shownAsset ? getAssetDetail(shownAsset.id) : null),
         enabled: previewAsset !== null,
     })
 
-    const name = previewAsset?.originalName ?? ''
-    const src = detail?.url ?? previewAsset?.thumbnail ?? null
+    const name = shownAsset?.originalName ?? ''
+    const src = detail?.url ?? shownAsset?.thumbnail ?? null
 
-    const fallback = isLoading ? <Spinner label={t.loading} /> : <p className='text-xs text-muted-foreground'>{t.loadError}</p>
+    const fallback = isLoading ? (
+        <Skeleton aria-hidden='true' className='aspect-video w-full max-w-3xl' />
+    ) : (
+        <p className='text-xs text-muted-foreground'>{t.loadError}</p>
+    )
 
     return (
         <Dialog open={previewAsset !== null} onOpenChange={(isOpen) => !isOpen && setPreview(null, null)}>

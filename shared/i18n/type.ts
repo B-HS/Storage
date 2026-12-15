@@ -167,5 +167,6 @@ export type TranslationKeys = {
     uploadPending: string
     clearCompleted: string
     removeUploadItem: (name: string) => string
+    uploadSummary: (finished: number, total: number, failed: number) => string
     visibilityUpdated: string
 }

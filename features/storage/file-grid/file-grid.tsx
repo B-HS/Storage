@@ -3,14 +3,13 @@
 import type { FC } from 'react'
 import { FolderOpenIcon } from '@phosphor-icons/react'
 import { Empty } from '@sharpening/shadcn/components/empty'
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId } from '@entities/drive/util'
 import { ZOOM_GRID_SIZES } from '@shared/constant/storage'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore } from '@shared/store/storage-store'
-import { cn } from '@shared/util/utils'
 import { FileCard } from '@/features/storage/file-grid/file-card'
+import { GridSkeleton } from '@/features/storage/file-grid/grid-skeleton'
 
 const GRID_SKELETON_CELL_COUNT = 8
 
@@ -29,20 +28,7 @@ const FileGrid: FC<FileGridProps> = ({ items, onNavigateFolder, isLoading }) => 
     if (isLoading) {
         return (
             <div role='status' aria-label={t.loading} className='min-h-full p-3'>
-                <div className='grid border-t border-s border-border' style={gridStyle}>
-                    {Array.from({ length: GRID_SKELETON_CELL_COUNT }, (_, index) => (
-                        <div
-                            key={index}
-                            aria-hidden='true'
-                            className='flex min-w-0 flex-col items-center gap-2 border-e border-b border-border bg-card p-3'>
-                            <Skeleton className={cn('shrink-0', zoom.container)} />
-                            <span className='flex w-full min-w-0 flex-col items-center gap-0.5'>
-                                <Skeleton className='h-3 w-16 max-w-full' />
-                                <Skeleton className='h-2.5 w-10 max-w-full' />
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                <GridSkeleton cellCount={GRID_SKELETON_CELL_COUNT} zoomLevel={zoomLevel} />
             </div>
         )
     }
@@ -53,7 +39,7 @@ const FileGrid: FC<FileGridProps> = ({ items, onNavigateFolder, isLoading }) => 
 
     return (
         <div className='min-h-full p-3'>
-            <div className='grid border-t border-s border-border' style={gridStyle}>
+            <div className='grid ps-px pt-px' style={gridStyle}>
                 {items.map((item) => (
                     <FileCard key={getItemId(item)} item={item} onNavigateFolder={onNavigateFolder} />
                 ))}

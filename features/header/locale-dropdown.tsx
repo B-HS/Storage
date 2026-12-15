@@ -1,7 +1,7 @@
 'use client'
 
-import { GlobeIcon } from '@phosphor-icons/react'
 import type { FC } from 'react'
+import { GlobeIcon } from '@phosphor-icons/react'
 import { Button } from '@sharpening/shadcn/components/button'
 import {
     DropdownMenu,

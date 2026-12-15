@@ -1,14 +1,12 @@
 'use client'
 
-import type { FC, ReactNode } from 'react'
+import type { FC } from 'react'
 import {
     ArrowsDownUpIcon,
     FunnelIcon,
     ListIcon,
     MagnifyingGlassMinusIcon,
     MagnifyingGlassPlusIcon,
-    SortAscendingIcon,
-    SortDescendingIcon,
     SquaresFourIcon,
     UploadSimpleIcon,
 } from '@phosphor-icons/react'
@@ -25,6 +23,7 @@ import { ToggleGroup, ToggleGroupItem } from '@sharpening/shadcn/components/togg
 import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore, type ZoomLevel } from '@shared/store/storage-store'
+import { BarIconButton } from '@shared/ui/bar-icon-button'
 import { cn } from '@shared/util/utils'
 
 type ViewToggleProps = {
@@ -32,6 +31,7 @@ type ViewToggleProps = {
 }
 
 const BAR_CELL_CLASS = 'border-s border-border'
+const VIEW_MODE_CELL_CLASS = 'md:w-10 md:px-0'
 const MIN_ZOOM_LEVEL = 1
 const MAX_ZOOM_LEVEL = 5
 const MIME_FILTER_ALL_VALUE = 'all'
@@ -61,24 +61,6 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
         if (!isMinZoom) setZoomLevel((zoomLevel - 1) as ZoomLevel)
     }
 
-    const renderBarAction = (label: string, icon: ReactNode, onClick: () => void, isDisabled: boolean) => (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button
-                    type='button'
-                    variant='ghost'
-                    size='bar-icon'
-                    aria-label={label}
-                    onClick={onClick}
-                    disabled={isDisabled}
-                    className={BAR_CELL_CLASS}>
-                    {icon}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-    )
-
     return (
         <>
             <ToggleGroup
@@ -86,18 +68,28 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
                 variant='flush'
                 value={viewMode}
                 onValueChange={(value) => (value === 'grid' || value === 'list') && setViewMode(value)}>
-                <ToggleGroupItem value='grid' aria-label={t.gridView}>
+                <ToggleGroupItem value='grid' aria-label={t.gridView} className={VIEW_MODE_CELL_CLASS}>
                     <SquaresFourIcon aria-hidden='true' />
                 </ToggleGroupItem>
-                <ToggleGroupItem value='list' aria-label={t.listView}>
+                <ToggleGroupItem value='list' aria-label={t.listView} className={VIEW_MODE_CELL_CLASS}>
                     <ListIcon aria-hidden='true' />
                 </ToggleGroupItem>
             </ToggleGroup>
 
             {viewMode === 'grid' && (
                 <>
-                    {renderBarAction(t.zoomOut, <MagnifyingGlassMinusIcon aria-hidden='true' />, handleZoomOut, isMinZoom)}
-                    {renderBarAction(t.zoomIn, <MagnifyingGlassPlusIcon aria-hidden='true' />, handleZoomIn, isMaxZoom)}
+                    <BarIconButton
+                        label={t.zoomOut}
+                        icon={<MagnifyingGlassMinusIcon aria-hidden='true' />}
+                        onClick={handleZoomOut}
+                        isDisabled={isMinZoom}
+                    />
+                    <BarIconButton
+                        label={t.zoomIn}
+                        icon={<MagnifyingGlassPlusIcon aria-hidden='true' />}
+                        onClick={handleZoomIn}
+                        isDisabled={isMaxZoom}
+                    />
                 </>
             )}
 
@@ -117,14 +109,8 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
                     </DropdownMenuRadioGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuRadioGroup value={sortOrder} onValueChange={(value) => (value === 'asc' || value === 'desc') && setSortOrder(value)}>
-                        <DropdownMenuRadioItem value='asc'>
-                            <SortAscendingIcon aria-hidden='true' className='size-3.5' />
-                            {t.ascending}
-                        </DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value='desc'>
-                            <SortDescendingIcon aria-hidden='true' className='size-3.5' />
-                            {t.descending}
-                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value='asc'>{t.ascending}</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value='desc'>{t.descending}</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -155,7 +141,13 @@ const ViewToggle: FC<ViewToggleProps> = ({ onUploadClick }) => {
 
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <Button type='button' variant='ghost' size='bar' aria-label={t.upload} onClick={onUploadClick} className={BAR_CELL_CLASS}>
+                    <Button
+                        type='button'
+                        variant='ghost'
+                        size='bar'
+                        aria-label={t.upload}
+                        onClick={onUploadClick}
+                        className={cn(BAR_CELL_CLASS, 'min-w-10 px-2 @3xl/content:min-w-20')}>
                         <UploadSimpleIcon aria-hidden='true' />
                         <span className='hidden @3xl/content:inline'>{t.upload}</span>
                     </Button>

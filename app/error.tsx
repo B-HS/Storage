@@ -1,11 +1,16 @@
 'use client'
 
-import { useId } from 'react'
+import { type FC, useId } from 'react'
 import { Alert, AlertDescription } from '@sharpening/shadcn/components/alert'
 import { Button } from '@sharpening/shadcn/components/button'
 import { useT } from '@shared/provider/i18n-provider'
 
-const GlobalError = ({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) => {
+type ErrorPageProps = {
+    error: Error & { digest?: string }
+    reset: () => void
+}
+
+const ErrorPage: FC<ErrorPageProps> = ({ error, reset }) => {
     const { t } = useT()
     const headingId = useId()
 
@@ -30,4 +35,4 @@ const GlobalError = ({ error, reset }: { error: Error & { digest?: string }; res
     )
 }
 
-export default GlobalError
+export default ErrorPage

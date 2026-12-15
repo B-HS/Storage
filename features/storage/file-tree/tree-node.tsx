@@ -5,6 +5,7 @@ import { CaretRightIcon, FolderIcon, FolderOpenIcon } from '@phosphor-icons/reac
 import { useDroppable } from '@dnd-kit/core'
 import type { DriveFolder, DriveItem } from '@entities/drive/type'
 import { useFolderList, useAssetList } from '@entities/drive/query'
+import { TREE_ASSET_LIMIT } from '@shared/constant/storage'
 import { useDoubleClick } from '@shared/hook/use-double-click'
 import { cn } from '@shared/util/utils'
 import { useStorageStore } from '@shared/store/storage-store'
@@ -26,7 +27,7 @@ const TreeNode: FC<TreeNodeProps> = ({ userId, folder, depth }) => {
     const { setNodeRef, isOver } = useDroppable({ id: `folder-drop-${folder.id}`, data: { folderId: folder.id } })
 
     const { data: childFolders = [] } = useFolderList(userId, folder.id)
-    const { data: childAssets } = useAssetList(userId, { folderId: folder.id, page: 1, limit: 100, sort: 'name', order: 'asc' })
+    const { data: childAssets } = useAssetList(userId, { folderId: folder.id, page: 1, limit: TREE_ASSET_LIMIT, sort: 'name', order: 'asc' })
 
     const folderItem: DriveItem = { kind: 'folder', data: folder }
 
@@ -48,7 +49,7 @@ const TreeNode: FC<TreeNodeProps> = ({ userId, folder, depth }) => {
                         'flex h-8 w-full min-w-0 items-center gap-1.5 pe-2 text-start text-xs leading-none transition-colors focus-visible:-outline-offset-1',
                         isActive
                             ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                            : 'text-sidebar-foreground hover:bg-sidebar-accent/70',
+                            : 'text-sidebar-foreground hover:bg-sidebar-accent/70 data-[state=open]:bg-sidebar-accent/70',
                         isOver && 'bg-sidebar-accent ring-1 ring-signal ring-inset',
                     )}>
                     <CaretRightIcon

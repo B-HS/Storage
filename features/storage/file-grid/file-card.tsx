@@ -1,7 +1,7 @@
 'use client'
 
+import { type FC, useRef } from 'react'
 import Image from 'next/image'
-import type { FC } from 'react'
 import { FolderIcon } from '@phosphor-icons/react'
 import { useDraggable } from '@dnd-kit/core'
 import type { DriveItem } from '@entities/drive/type'
@@ -15,6 +15,7 @@ import { getFileIcon } from '@shared/util/file-icon-map'
 import { formatFileSize } from '@shared/util/format-file-size'
 import { cn } from '@shared/util/utils'
 import { FileContextMenu } from '@/features/storage/file-context-menu'
+import { canOpenDeferredDetail } from '@/features/storage/file-grid/can-open-deferred-detail'
 
 type FileCardProps = {
     item: DriveItem
@@ -22,12 +23,13 @@ type FileCardProps = {
 }
 
 const FileCard: FC<FileCardProps> = ({ item, onNavigateFolder }) => {
+    const selectionAtClickRef = useRef<Set<string> | null>(null)
     const isMobile = useIsMobile()
     const { t } = useT()
-    const { select, isSelected, setDetailItem, setPreview, zoomLevel } = useStorageStore()
+    const { select, setDetailItem, setPreview, zoomLevel } = useStorageStore()
     const id = getItemId(item)
+    const isItemSelected = useStorageStore((state) => state.selectedIds.has(id))
     const name = getItemName(item)
-    const isItemSelected = isSelected(id)
     const isFolder = item.kind === 'folder'
     const isImage = isImageAsset(item)
     const isPreparing = item.kind === 'asset' && (item.data.uploadStatus === 'preparing' || item.data.uploadStatus === 'uploading')
@@ -53,6 +55,11 @@ const FileCard: FC<FileCardProps> = ({ item, onNavigateFolder }) => {
                 return
             }
             select(id)
+            selectionAtClickRef.current = useStorageStore.getState().selectedIds
+            if (isMobile) setDetailItem(item)
+        },
+        onDeferredSingleClick: () => {
+            if (isMobile || !canOpenDeferredDetail(selectionAtClickRef.current)) return
             setDetailItem(item)
         },
         onDoubleClick: () => {
@@ -76,8 +83,8 @@ const FileCard: FC<FileCardProps> = ({ item, onNavigateFolder }) => {
                 aria-pressed={isItemSelected}
                 data-selected={isItemSelected}
                 className={cn(
-                    'relative flex w-full min-w-0 flex-col items-center gap-2 border-e border-b border-border p-3 text-center transition-colors focus-visible:-outline-offset-1',
-                    isItemSelected ? 'bg-muted ring-1 ring-signal ring-inset' : 'bg-card hover:bg-muted/60',
+                    'relative -ms-px -mt-px flex min-w-0 flex-col items-center gap-2 border border-border p-3 text-center transition-colors focus-visible:-outline-offset-1',
+                    isItemSelected ? 'z-1 border-signal bg-muted' : 'bg-card hover:bg-muted/60 data-[state=open]:bg-muted',
                     isDragging && '*:opacity-50',
                 )}>
                 <span className={cn('flex shrink-0 items-center justify-center overflow-hidden', zoom.container, isPreparing && 'animate-pulse')}>
