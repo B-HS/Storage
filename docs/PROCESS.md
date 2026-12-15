@@ -19,7 +19,7 @@
     - [x] 지적 반영(Workflow D2): 36건 모두 반영(`2507438`)
 - [x] 6. 화면 확인: 32개 화면 × 380 ~ 1920px × 다크 · 라이트 306조합 FAIL 0, 굵은 포인터 120조합 FAIL 0, 2560 · 3840px 10조합 FAIL 0, 기능 동작 점검 127회 중 120 PASS(남은 7회는 기존 문제 2종)
 - [x] 7. 최종 검증(tsc 통과 · eslint 0 · test 108 pass · build 성공 · 깨끗한 사본 고정 설치 통과)과 문서 정리(`docs/history/2026-12-15-sharpening-redesign.md`, `docs/quality-assurance/2026-12-15-sharpening-redesign.md`, `docs/utils/sharpening-visual-qa` 갱신, `decisions.md` R-1 ~ R-11)
-- [ ] 8. `vercel` 로 fast-forward 병합 · push, 배포 확인
+- [x] 8. `vercel` 로 fast-forward 병합 · push(`8ed2c8d..0bd8bf8`, 커밋 14개), 배포 확인: 병합 전 프리뷰 배포 성공, 운영 배포 `Ready`(빌드 24초). `https://storage.gumyo.net` 의 `/` · `/login` · `/storage` · `/mypage` 가 200, 없는 경로가 404, HTML 에 `data-palette='neutral'` · `data-radius='micro'`, CSS 에 `--sp-background`, CSP 헤더 유지
 
 ## 작업 1 — 의존성 최신화 · 기준선 green 화 (Phase 1)
 
@@ -64,3 +64,4 @@
 - 2026-12-15: Workflow C 완료(에이전트 9개). 메인 세션이 1280 · 380px 다크 · 라이트 화면 6장을 직접 열어 그려지는 것을 확인(콘솔 오류 0건). 화면 구현과 정리를 나눠 커밋.
 - 2026-12-15 10:00: 사용자 지시 "시작은 오후 7시부터, 지금까지 한 것은 작업 브랜치에 커밋만". 한도 해제로 스스로 다시 돌던 Workflow D1 을 멈추고 개발 서버 · 모의 API 를 끝냄. 화면 확인 도구를 `docs/utils/sharpening-visual-qa` 에 보관(재디자인 전 선택자 기준). 구현 커밋은 `be1dd99` 까지 모두 작업 브랜치에 push 돼 있음. 남은 일: 5단계 리뷰 · 지적 반영 → 6단계 화면 확인 → 7단계 최종 검증 · 문서 정리 → 8단계 `vercel` 병합.
 - 2026-12-15 18:54: 사용자 지시 "지금 재개". Workflow D1(리뷰 10개)을 처음부터 다시 돌리고 D2(수정 5개)로 지적 36건을 반영. 메인 세션이 tsc · eslint · test · build 와 수정 뒤 화면을 직접 확인.
+- 2026-12-15 21:34: `feat/sharpening-redesign` 을 `vercel` 로 fast-forward 병합 · push. Vercel 운영 배포 성공 확인. 작업 5 완료. 후속 후보는 `docs/quality-assurance/2026-12-15-sharpening-redesign.md` 4절.
