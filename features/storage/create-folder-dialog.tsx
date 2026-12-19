@@ -1,11 +1,11 @@
 'use client'
 
 import { type FC, useRef, useState } from 'react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
-import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
-import { Input } from '@sharpening/shadcn/components/input'
-import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { Button } from '@sharpening/core/components/button'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sharpening/core/components/dialog'
+import { Field, FieldLabel } from '@sharpening/core/components/field'
+import { Input } from '@sharpening/core/components/input'
+import { Spinner } from '@sharpening/core/components/spinner'
 import { useT } from '@shared/provider/i18n-provider'
 import { CloseBarButton } from '@shared/ui/close-bar-button'
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { GoToTopRail } from '@sharpening/shadcn/components/go-to-top'
+import { GoToTopRail } from '@sharpening/core/components/go-to-top'
 import { useAuth } from '@shared/provider/auth-provider'
 import { useT } from '@shared/provider/i18n-provider'
 import { MyPageLoading } from '@/features/mypage/mypage-loading'

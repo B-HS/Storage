@@ -2,8 +2,8 @@
 
 import type { FC } from 'react'
 import { FolderPlusIcon, HouseIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
+import { Button } from '@sharpening/core/components/button'
+import { VirtualScroll } from '@sharpening/core/components/virtual-scroll'
 import type { DriveAsset, DriveFolder, DriveQuota } from '@entities/drive/type'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore } from '@shared/store/storage-store'

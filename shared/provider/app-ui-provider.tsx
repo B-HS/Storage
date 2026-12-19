@@ -1,10 +1,10 @@
 'use client'
 
 import type { FC, PropsWithChildren } from 'react'
-import { GoToTop } from '@sharpening/shadcn/components/go-to-top'
-import { Toaster } from '@sharpening/shadcn/components/toast'
-import { TooltipProvider } from '@sharpening/shadcn/components/tooltip'
-import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
+import { GoToTop } from '@sharpening/core/components/go-to-top'
+import { Toaster } from '@sharpening/core/components/toast'
+import { TooltipProvider } from '@sharpening/core/components/tooltip'
+import { VirtualScroll } from '@sharpening/core/components/virtual-scroll'
 import { useT } from '@shared/provider/i18n-provider'
 
 const TOOLTIP_DELAY_MS = 200

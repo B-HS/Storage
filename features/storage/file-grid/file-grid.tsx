@@ -2,7 +2,7 @@
 
 import type { FC } from 'react'
 import { FolderOpenIcon } from '@phosphor-icons/react'
-import { Empty } from '@sharpening/shadcn/components/empty'
+import { Empty } from '@sharpening/core/components/empty'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId } from '@entities/drive/util'
 import { ZOOM_GRID_SIZES } from '@shared/constant/storage'

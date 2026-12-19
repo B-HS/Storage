@@ -3,6 +3,15 @@
 > 베이스 룰: `~/.claude/convention/*`. 합의: [docs/acknowledge/2026-07-10-hub-sync-decisions.md](./acknowledge/2026-07-10-hub-sync-decisions.md)
 > 런타임 bun. 커밋: 영어 명령형 평문(하이픈 불릿 본문), 브랜치 vercel.
 
+## 작업 6 — Sharpening 을 npm 패키지로 전환 (2026-12-19)
+
+> 지시: Sharpening 이 npm 에 게시됐으므로 `vendor/` tarball 대신 npm 에서 설치한다. 컴포넌트 패키지의 이름은 `@sharpening/shadcn` 에서 `@sharpening/core` 로 바뀌었다.
+
+- [x] a. 의존성: tarball 3개(`vendor/sharpening/`) 의존을 지우고 `@sharpening/core` · `@sharpening/css` · `@sharpening/scrollbar-toc` `0.3.0` 을 npm 에서 설치. `bun.lock` 은 `lockfileVersion` 1 그대로. tarball 파일 삭제
+- [x] b. import 경로 `@sharpening/shadcn/*` → `@sharpening/core/*`(코드 40개 파일, `app/globals.css` 의 테마 import 포함)
+- [x] c. 검증: `bun run typecheck` 오류 0 · `bun test` 108 pass · `bun run lint` 통과 · `bun run build` 통과
+- 쓰던 tarball 과 `0.3.0` 의 소스 차이는 `table.tsx` · `code-block.tsx` · `virtual-scroll.tsx` 3개다(`Table` · `CodeBlock` 의 가로 스크롤을 `VirtualScroll` 막대가 맡음). 이 컴포넌트가 쓰이는 화면을 브라우저에서 다시 보지는 않았다
+
 ## 작업 5 — Sharpening 재디자인 (2026-12-14 ~ 2026-12-15)
 
 > 합의: [docs/acknowledge/2026-12-14-sharpening-redesign.md](./acknowledge/2026-12-14-sharpening-redesign.md). 조사 · 설계: [docs/memory/sharpening-redesign/](./memory/sharpening-redesign/).

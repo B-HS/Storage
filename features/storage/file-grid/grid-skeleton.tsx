@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 import { ZOOM_GRID_SIZES } from '@shared/constant/storage'
 import type { ZoomLevel } from '@shared/store/storage-store'
 import { cn } from '@shared/util/utils'

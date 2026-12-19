@@ -2,7 +2,7 @@
 
 import { type FC, useRef } from 'react'
 import { FolderIcon } from '@phosphor-icons/react'
-import { Checkbox } from '@sharpening/shadcn/components/checkbox'
+import { Checkbox } from '@sharpening/core/components/checkbox'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId, getItemName, isImageAsset } from '@entities/drive/util'
 import { LOCALE_HTML_LANG } from '@shared/constant/locale'

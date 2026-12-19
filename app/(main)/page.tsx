@@ -1,4 +1,4 @@
-import { GoToTopRail } from '@sharpening/shadcn/components/go-to-top'
+import { GoToTopRail } from '@sharpening/core/components/go-to-top'
 import { HeroSection } from '@/features/landing/hero-section'
 import { FeatureSection } from '@/features/landing/feature-section'
 import { CtaSection } from '@/features/landing/cta-section'

@@ -2,14 +2,14 @@
 
 import type { FC } from 'react'
 import { GlobeIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
-} from '@sharpening/shadcn/components/dropdown-menu'
+} from '@sharpening/core/components/dropdown-menu'
 import { LOCALE_HTML_LANG, LOCALE_LABELS } from '@shared/constant/locale'
 import { SUPPORTED_LOCALES, isValidLocale } from '@shared/i18n'
 import { useT } from '@shared/provider/i18n-provider'

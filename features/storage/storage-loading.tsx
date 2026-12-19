@@ -1,4 +1,4 @@
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 import { GridSkeleton } from '@/features/storage/file-grid/grid-skeleton'
 import { TreeSkeleton } from '@/features/storage/file-tree/tree-skeleton'
 import { STORAGE_SHELL_CLASS } from '@/features/storage/storage-shell'

@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 import { cn } from '@shared/util/utils'
 import { getTreeIndentPx } from '@/features/storage/file-tree/tree-indent'
 

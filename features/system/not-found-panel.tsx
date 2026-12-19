@@ -2,7 +2,7 @@
 
 import { useId } from 'react'
 import Link from 'next/link'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { useT } from '@shared/provider/i18n-provider'
 
 const NotFoundPanel = () => {

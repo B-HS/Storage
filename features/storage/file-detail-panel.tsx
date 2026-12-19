@@ -1,8 +1,8 @@
 'use client'
 
 import { type FC, useId } from 'react'
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@sharpening/shadcn/components/sheet'
-import { VirtualScroll } from '@sharpening/shadcn/components/virtual-scroll'
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@sharpening/core/components/sheet'
+import { VirtualScroll } from '@sharpening/core/components/virtual-scroll'
 import type { DriveItem } from '@entities/drive/type'
 import { DETAIL_SHEET_MEDIA_QUERY } from '@shared/constant/breakpoint'
 import { useMediaQuery } from '@shared/hook/use-media-query'

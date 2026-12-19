@@ -1,7 +1,7 @@
 'use client'
 
 import { type FC, useRef } from 'react'
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@sharpening/shadcn/components/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@sharpening/core/components/dialog'
 import { getItemName } from '@entities/drive/util'
 import { useRenameFolder, useUpdateAsset } from '@entities/drive/query'
 import { useT } from '@shared/provider/i18n-provider'

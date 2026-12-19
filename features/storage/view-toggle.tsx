@@ -10,7 +10,7 @@ import {
     SquaresFourIcon,
     UploadSimpleIcon,
 } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -18,9 +18,9 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from '@sharpening/shadcn/components/dropdown-menu'
-import { ToggleGroup, ToggleGroupItem } from '@sharpening/shadcn/components/toggle-group'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
+} from '@sharpening/core/components/dropdown-menu'
+import { ToggleGroup, ToggleGroupItem } from '@sharpening/core/components/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/core/components/tooltip'
 import { useT } from '@shared/provider/i18n-provider'
 import { useStorageStore, type ZoomLevel } from '@shared/store/storage-store'
 import { BarIconButton } from '@shared/ui/bar-icon-button'

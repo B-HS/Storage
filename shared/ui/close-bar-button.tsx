@@ -1,6 +1,6 @@
 import type { ComponentProps, FC } from 'react'
 import { XIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { cn } from '@shared/util/utils'
 
 type CloseBarButtonProps = Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'children' | 'aria-label'> & { label: string }

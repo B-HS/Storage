@@ -2,7 +2,7 @@
 
 import { type DragEvent, type FC, type PropsWithChildren, useState } from 'react'
 import { CloudArrowUpIcon } from '@phosphor-icons/react'
-import { Empty } from '@sharpening/shadcn/components/empty'
+import { Empty } from '@sharpening/core/components/empty'
 import { useT } from '@shared/provider/i18n-provider'
 import { cn } from '@shared/util/utils'
 

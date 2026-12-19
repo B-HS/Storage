@@ -10,7 +10,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@sharpening/shadcn/components/alert-dialog'
+} from '@sharpening/core/components/alert-dialog'
 import { useT } from '@shared/provider/i18n-provider'
 
 type DeleteConfirmDialogProps = {

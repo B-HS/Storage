@@ -1,4 +1,4 @@
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 
 const MyPageLoading = () => {
     return (

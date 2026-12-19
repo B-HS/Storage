@@ -1,11 +1,11 @@
 'use client'
 
 import { type FC, type RefObject, useState } from 'react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { DialogFooter } from '@sharpening/shadcn/components/dialog'
-import { Field, FieldLabel } from '@sharpening/shadcn/components/field'
-import { Input } from '@sharpening/shadcn/components/input'
-import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { Button } from '@sharpening/core/components/button'
+import { DialogFooter } from '@sharpening/core/components/dialog'
+import { Field, FieldLabel } from '@sharpening/core/components/field'
+import { Input } from '@sharpening/core/components/input'
+import { Spinner } from '@sharpening/core/components/spinner'
 import { useT } from '@shared/provider/i18n-provider'
 
 type RenameFormProps = {

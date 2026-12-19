@@ -1,7 +1,7 @@
 'use client'
 
 import { type FC, useId } from 'react'
-import { Progress } from '@sharpening/shadcn/components/progress'
+import { Progress } from '@sharpening/core/components/progress'
 import type { DriveQuota } from '@entities/drive/type'
 import { useT } from '@shared/provider/i18n-provider'
 import { formatFileSize } from '@shared/util/format-file-size'

@@ -9,7 +9,7 @@ import {
     BreadcrumbList,
     BreadcrumbPage,
     BreadcrumbSeparator,
-} from '@sharpening/shadcn/components/breadcrumb'
+} from '@sharpening/core/components/breadcrumb'
 import type { DriveFolderDetail } from '@entities/drive/type'
 import { useT } from '@shared/provider/i18n-provider'
 import { cn } from '@shared/util/utils'

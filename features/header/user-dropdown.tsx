@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { type FC, useId } from 'react'
 import { HardDrivesIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react'
-import { Avatar, AvatarFallback, AvatarImage } from '@sharpening/shadcn/components/avatar'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Avatar, AvatarFallback, AvatarImage } from '@sharpening/core/components/avatar'
+import { Button } from '@sharpening/core/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,7 +14,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from '@sharpening/shadcn/components/dropdown-menu'
+} from '@sharpening/core/components/dropdown-menu'
 import { LOCALE_HTML_LANG, LOCALE_LABELS } from '@shared/constant/locale'
 import { SUPPORTED_LOCALES, isValidLocale } from '@shared/i18n'
 import { useAuth } from '@shared/provider/auth-provider'

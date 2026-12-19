@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 import { WarningCircleIcon } from '@phosphor-icons/react'
-import { Alert, AlertDescription, AlertTitle } from '@sharpening/shadcn/components/alert'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Spinner } from '@sharpening/shadcn/components/spinner'
+import { Alert, AlertDescription, AlertTitle } from '@sharpening/core/components/alert'
+import { Button } from '@sharpening/core/components/button'
+import { Spinner } from '@sharpening/core/components/spinner'
 import { cn } from '@shared/util/utils'
 
 type LoadErrorAlertProps = {

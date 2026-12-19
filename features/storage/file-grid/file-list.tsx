@@ -2,8 +2,8 @@
 
 import type { FC } from 'react'
 import { FolderOpenIcon } from '@phosphor-icons/react'
-import { Empty } from '@sharpening/shadcn/components/empty'
-import { Skeleton } from '@sharpening/shadcn/components/skeleton'
+import { Empty } from '@sharpening/core/components/empty'
+import { Skeleton } from '@sharpening/core/components/skeleton'
 import type { DriveItem } from '@entities/drive/type'
 import { getItemId } from '@entities/drive/util'
 import { useT } from '@shared/provider/i18n-provider'

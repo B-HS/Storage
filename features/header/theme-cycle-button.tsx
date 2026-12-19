@@ -3,7 +3,7 @@
 import { useSyncExternalStore, type FC } from 'react'
 import { useTheme } from 'next-themes'
 import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { useT } from '@shared/provider/i18n-provider'
 import { BarIconButton } from '@shared/ui/bar-icon-button'
 import { cn } from '@shared/util/utils'

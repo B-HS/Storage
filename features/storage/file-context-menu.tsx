@@ -8,7 +8,7 @@ import {
     ContextMenuItem,
     ContextMenuSeparator,
     ContextMenuTrigger,
-} from '@sharpening/shadcn/components/context-menu'
+} from '@sharpening/core/components/context-menu'
 import { toast } from 'sonner'
 import type { DriveItem } from '@entities/drive/type'
 import { isImageAsset } from '@entities/drive/util'

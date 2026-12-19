@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Typography } from '@sharpening/shadcn/components/typography'
+import { Button } from '@sharpening/core/components/button'
+import { Typography } from '@sharpening/core/components/typography'
 import { useT } from '@shared/provider/i18n-provider'
 
 const HeroSection = () => {

@@ -2,7 +2,7 @@
 
 import { HardDrivesIcon, LockIcon, LightningIcon, FolderIcon, MagnifyingGlassIcon, DeviceMobileIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
-import { Typography } from '@sharpening/shadcn/components/typography'
+import { Typography } from '@sharpening/core/components/typography'
 import type { TranslationKeys } from '@shared/i18n/type'
 import { useT } from '@shared/provider/i18n-provider'
 

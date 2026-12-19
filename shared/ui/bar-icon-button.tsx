@@ -1,8 +1,8 @@
 'use client'
 
 import type { FC, ReactNode } from 'react'
-import { Button } from '@sharpening/shadcn/components/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/shadcn/components/tooltip'
+import { Button } from '@sharpening/core/components/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@sharpening/core/components/tooltip'
 import { cn } from '@shared/util/utils'
 
 type BarIconButtonProps = {

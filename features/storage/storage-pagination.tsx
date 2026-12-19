@@ -2,7 +2,7 @@
 
 import type { FC } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { useT } from '@shared/provider/i18n-provider'
 
 type StoragePaginationProps = {

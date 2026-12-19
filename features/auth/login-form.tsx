@@ -2,7 +2,7 @@
 
 import { useId } from 'react'
 import { GithubLogoIcon, GoogleLogoIcon } from '@phosphor-icons/react'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Button } from '@sharpening/core/components/button'
 import { signIn } from '@entities/auth/auth-client'
 import { useT } from '@shared/provider/i18n-provider'
 

@@ -1,8 +1,8 @@
 'use client'
 
 import { type FC, useId } from 'react'
-import { Alert, AlertDescription } from '@sharpening/shadcn/components/alert'
-import { Button } from '@sharpening/shadcn/components/button'
+import { Alert, AlertDescription } from '@sharpening/core/components/alert'
+import { Button } from '@sharpening/core/components/button'
 import { useT } from '@shared/provider/i18n-provider'
 
 type ErrorPageProps = {
